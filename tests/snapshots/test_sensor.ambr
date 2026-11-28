@@ -12,7 +12,7 @@
     }),
     dict({
       'device_class': None,
-      'disabled_by': <RegistryEntryDisabler.INTEGRATION: 'integration'>,
+      'disabled_by': None,
       'entity_category': None,
       'entity_id': 'sensor.pod_4_left_side_breathing_rate',
       'original_name': 'Breathing rate',
@@ -57,7 +57,7 @@
     }),
     dict({
       'device_class': None,
-      'disabled_by': <RegistryEntryDisabler.INTEGRATION: 'integration'>,
+      'disabled_by': None,
       'entity_category': None,
       'entity_id': 'sensor.pod_4_left_side_sleep_score',
       'original_name': 'Sleep score',
@@ -75,7 +75,7 @@
     }),
     dict({
       'device_class': None,
-      'disabled_by': <RegistryEntryDisabler.INTEGRATION: 'integration'>,
+      'disabled_by': None,
       'entity_category': None,
       'entity_id': 'sensor.pod_4_right_side_breathing_rate',
       'original_name': 'Breathing rate',
@@ -120,7 +120,7 @@
     }),
     dict({
       'device_class': None,
-      'disabled_by': <RegistryEntryDisabler.INTEGRATION: 'integration'>,
+      'disabled_by': None,
       'entity_category': None,
       'entity_id': 'sensor.pod_4_right_side_sleep_score',
       'original_name': 'Sleep score',

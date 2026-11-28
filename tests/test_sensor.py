@@ -134,16 +134,16 @@ async def test_vitals_sensors_unknown_when_zero(
   assert sensor.state == 'unknown'
 
 
-async def test_breathing_rate_off_by_default(
+async def test_breathing_rate_on_by_default(
   hass: HomeAssistant,
   integration: MockConfigEntry,  # noqa: ARG001
 ) -> None:
-  """Breathing rate is registered but disabled until the user turns it on."""
+  """Breathing rate is enabled by default."""
   registry = entity_registry.async_get(hass)
   entry = registry.async_get('sensor.pod_4_left_side_breathing_rate')
 
   assert entry is not None
-  assert entry.disabled_by is entity_registry.RegistryEntryDisabler.INTEGRATION
+  assert entry.disabled_by is None
 
 
 TEMPERATURES = [
@@ -233,39 +233,24 @@ def sleep_score_calls(http: AiohttpClientMocker) -> list[URL]:
   ]
 
 
-async def enable_sleep_scores(
-  hass: HomeAssistant, entry: MockConfigEntry
-) -> None:
-  """Turn the sleep score sensors on and reload the entry."""
-  registry = entity_registry.async_get(hass)
-  for entity_id in SLEEP_SCORES:
-    registry.async_update_entity(entity_id, disabled_by=None)
-  await hass.config_entries.async_reload(entry.entry_id)
-  await hass.async_block_till_done()
-
-
-async def test_sleep_score_off_by_default(
+async def test_sleep_score_on_by_default(
   hass: HomeAssistant,
   integration: MockConfigEntry,  # noqa: ARG001
 ) -> None:
-  """Sleep score is registered but disabled until the user turns it on."""
+  """Sleep score is enabled by default."""
   registry = entity_registry.async_get(hass)
   for entity_id in SLEEP_SCORES:
     entry = registry.async_get(entity_id)
     assert entry is not None
-    assert (
-      entry.disabled_by is entity_registry.RegistryEntryDisabler.INTEGRATION
-    )
+    assert entry.disabled_by is None
 
 
 async def test_sleep_score_scores_newest_night(
   hass: HomeAssistant,
-  integration: MockConfigEntry,
+  integration: MockConfigEntry,  # noqa: ARG001
   http: AiohttpClientMocker,
 ) -> None:
   """Sleep score asks for the newest sleep record's score, per side."""
-  await enable_sleep_scores(hass, integration)
-
   for entity_id in SLEEP_SCORES:
     sensor = hass.states.get(entity_id)
     assert isinstance(sensor, State)
@@ -283,12 +268,10 @@ async def test_sleep_score_scores_newest_night(
 @pytest.mark.parametrize('mock_sleep_records', [[]])
 async def test_sleep_score_unknown_without_night(
   hass: HomeAssistant,
-  integration: MockConfigEntry,
+  integration: MockConfigEntry,  # noqa: ARG001
   http: AiohttpClientMocker,
 ) -> None:
   """With no sleep record, sleep score is unknown and no score is asked."""
-  await enable_sleep_scores(hass, integration)
-
   for entity_id in SLEEP_SCORES:
     sensor = hass.states.get(entity_id)
     assert isinstance(sensor, State)
@@ -301,11 +284,9 @@ async def test_sleep_score_unknown_without_night(
 )
 async def test_sleep_score_unknown_when_inactive(
   hass: HomeAssistant,
-  integration: MockConfigEntry,
+  integration: MockConfigEntry,  # noqa: ARG001
 ) -> None:
   """Sleep score is unknown while the score or Biometrics is off."""
-  await enable_sleep_scores(hass, integration)
-
   for entity_id in SLEEP_SCORES:
     sensor = hass.states.get(entity_id)
     assert isinstance(sensor, State)

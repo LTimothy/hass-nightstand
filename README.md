@@ -35,8 +35,7 @@ On Home Assistant 2026.8 to 2026.10, with HACS:
 One device for the Pod and one for each side of the bed.
 
 - Each side: temperature and power, away mode, pause schedule, presence,
-  bed temperature, heart rate, breathing rate (off by default), sleep score
-  (off by default), Got into bed and Got out of bed (off by default), the
+  bed temperature, heart rate, breathing rate, sleep score, Got into bed and Got out of bed (off by default), the
   next alarm scheduled, Missed alarm, Alarm ringing, Stop alarm and Snooze alarm
   buttons, One-time alarm and a Clear one-time alarm button, and events for
   taps and, with a Pod 5 cover or hub, cover buttons
