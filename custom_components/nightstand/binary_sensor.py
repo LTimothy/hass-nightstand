@@ -20,10 +20,12 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
 )
+from homeassistant.util import dt as dt_util
 
 from . import FreeSleepCoordinator
 from .constants import DOMAIN
 from .pod import Pod, Side
+from .utils import is_presence_fresh
 
 
 @dataclass(frozen=True)
@@ -70,7 +72,7 @@ class FreeSleepSideBinarySensorDescription(BinarySensorEntityDescription):
   icon_off: str | None = None
   requires_biometrics: bool = False
 
-  get_value: Callable[[dict[str, Any]], bool] | None = None
+  get_value: Callable[[dict[str, Any]], bool | None] | None = None
 
 
 POD_SIDE_BINARY_SENSORS: tuple[FreeSleepSideBinarySensorDescription, ...] = (
@@ -82,7 +84,11 @@ POD_SIDE_BINARY_SENSORS: tuple[FreeSleepSideBinarySensorDescription, ...] = (
     icon_on='mdi:bed',
     icon_off='mdi:bed-empty',
     requires_biometrics=True,
-    get_value=lambda data: data['presence']['present'],
+    get_value=lambda data: (
+      data['presence']['present']
+      if is_presence_fresh(data['presence'], dt_util.utcnow())
+      else None
+    ),
   ),
   FreeSleepSideBinarySensorDescription(
     name='Alarm ringing',

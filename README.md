@@ -37,7 +37,8 @@ Taps fires `double_tap`, `triple_tap` or `quad_tap`. Cover buttons fires
 
 Presence, heart rate, breathing rate, room and bed temperature, and cover
 button events need Biometrics turned on in Nightstand. Room and bed
-temperature are not reported by every Pod.
+temperature are not reported by every Pod. Presence is unknown when
+Nightstand has had no presence report for 5 minutes.
 
 Sleep score is the 0 to 100 score of the newest sleep record that ended in
 the last 48 hours. Nightstand writes a night's record by noon, Pod time, and

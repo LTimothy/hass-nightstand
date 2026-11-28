@@ -8,6 +8,7 @@ mock responses for device status, settings, etc.
 import asyncio
 import logging
 from collections.abc import AsyncGenerator, Generator
+from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import patch
 
@@ -271,14 +272,16 @@ def mock_vitals() -> dict[str, Any]:
 @pytest.fixture
 def mock_presence() -> dict[str, Any]:
   """Fixture to provide a mock presence response."""
+  # Fresh, since older reports mean the stream stopped.
+  now = datetime.now(UTC).isoformat()
   return {
     'left': {
       'present': False,
-      'lastUpdatedAt': '2025-12-18T13:59:59-06:00',
+      'lastUpdatedAt': now,
     },
     'right': {
       'present': False,
-      'lastUpdatedAt': '2025-12-18T13:59:59-06:00',
+      'lastUpdatedAt': now,
     },
   }
 

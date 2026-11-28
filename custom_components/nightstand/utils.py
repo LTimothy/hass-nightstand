@@ -7,6 +7,8 @@ from typing import Any
 from homeassistant.const import UnitOfTemperature
 from homeassistant.util import dt as dt_util
 
+from .constants import PRESENCE_STALE_S
+
 
 def unit_to_fahrenheit(unit: UnitOfTemperature, value: float) -> int:
   """
@@ -60,3 +62,14 @@ def is_schedule_paused(pause: dict[str, Any] | None, now: datetime) -> bool:
     return True
   end = dt_util.parse_datetime(pause['expiresAt'])
   return end is not None and now < end
+
+
+def is_presence_fresh(presence: dict[str, Any], now: datetime) -> bool:
+  """
+  Return whether a side's presence was reported recently enough to trust.
+
+  :param presence: The side's entry from `/api/metrics/presence`.
+  :param now: The current time.
+  """
+  at = dt_util.parse_datetime(presence.get('lastUpdatedAt') or '')
+  return at is not None and now - at <= timedelta(seconds=PRESENCE_STALE_S)

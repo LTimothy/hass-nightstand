@@ -1,6 +1,7 @@
 """Tests for the binary sensor platform."""
 
 from copy import deepcopy
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -231,3 +232,28 @@ async def test_alarm_ringing_follows_status_frames(
   assert isinstance(sensor, State)
   assert sensor.state == 'on'
   assert len(fake_pod.gets) == fetches
+
+
+@pytest.mark.parametrize(
+  'last_updated_at',
+  [None, (datetime.now(UTC) - timedelta(minutes=5, seconds=10)).isoformat()],
+)
+async def test_presence_unknown_when_stream_stopped(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  last_updated_at: str | None,
+) -> None:
+  """Presence is unknown once the stream has not reported for 5 minutes."""
+  _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  new_data = deepcopy(coordinator.data)
+  new_data['presence']['left'] = {
+    'present': True,
+    'lastUpdatedAt': last_updated_at,
+  }
+
+  coordinator.async_set_updated_data(new_data)
+  await hass.async_block_till_done()
+
+  sensor = hass.states.get('binary_sensor.pod_4_left_side_presence')
+  assert isinstance(sensor, State)
+  assert sensor.state == 'unknown'
