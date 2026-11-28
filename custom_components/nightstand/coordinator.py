@@ -38,7 +38,7 @@ class PodState(TypedDict):
   presence: dict[PodSide, Any]
   sleep_score: dict[PodSide, int | None]
   sleep_record: dict[PodSide, dict[str, Any] | None]
-  next_alarm: dict[str, Any] | None
+  next_alarm: dict[str, Any]
   releases: list[Any] | None
   missed_alarms: list[dict[str, Any]]
 
@@ -150,7 +150,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     :return: A `PodState` dictionary containing the latest status, settings, and
     vitals.
     """
-    before = self.data['status'] if self.data else None
+    before = self.data.copy() if self.data else None
     try:
       # In order, as requests share one lock, so a poll stops at a failure.
       status = await self.api.fetch_device_status()
@@ -163,13 +163,14 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       missed_alarms = await self.api.fetch_missed_alarms()
     except Exception as error:
       # Home Assistant logs the first failure and the recovery.
-      message = f'Could not fetch data from "{self.api.host}": {error!r}'
+      reason = str(error) or type(error).__name__
+      message = f'Could not fetch data from "{self.api.host}": {reason}'
       raise UpdateFailed(message) from error
     sleep_score, sleep_record = await self._fetch_sleep_score()
     releases = await self._fetch_releases()
 
-    # A status frame merged during the fetches is newer than the poll.
-    if self.data and self.data['status'] is not before:
+    # A frame merged during the fetches is newer than the poll.
+    if self.data and before and self.data['status'] is not before['status']:
       status = self.data['status']
 
     vitals_dict: dict[PodSide, Any] = {
@@ -181,6 +182,8 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       'left': presence.get('left', {}),
       'right': presence.get('right', {}),
     }
+    if self.data and before and self.data['presence'] is not before['presence']:
+      presence_dict = self.data['presence']
 
     for side in get_args(PodSide):
       self._track_presence(side, bool(presence_dict[side].get('present')))

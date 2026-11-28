@@ -4,8 +4,8 @@ import asyncio
 import logging
 from collections.abc import Callable, Generator
 from datetime import timedelta
-from typing import Any
-from unittest.mock import patch
+from typing import Any, Self
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -18,6 +18,7 @@ from yarl import URL
 
 from custom_components.nightstand.constants import DOMAIN
 from custom_components.nightstand.coordinator import FreeSleepCoordinator
+from custom_components.nightstand.websocket import PodEventListener
 from tests.fake_pod import FakePod
 from tests.helpers import Url
 
@@ -318,6 +319,35 @@ async def test_status_frame_during_release_fetch_survives(
   assert coordinator.data['status']['wifiStrength'] == 1
 
 
+async def test_presence_frame_during_release_fetch_survives(
+  hass: HomeAssistant,
+  pushed_integration: MockConfigEntry,  # noqa: ARG001
+  fake_pod: FakePod,
+) -> None:
+  """A presence frame merged while the release list loads is kept."""
+  coordinator = coordinator_of(hass)
+  coordinator.releases_due_at = None
+  entered = asyncio.Event()
+  gate = asyncio.Event()
+  fetch_releases = coordinator.api.fetch_releases
+  present = not coordinator.data['presence']['left'].get('present')
+
+  async def held() -> list[Any]:
+    entered.set()
+    await gate.wait()
+    return await fetch_releases()
+
+  with patch.object(coordinator.api, 'fetch_releases', held):
+    task = hass.async_create_task(coordinator.async_refresh())
+    await entered.wait()
+    await fake_pod.push('presence', {'side': 'left', 'present': present})
+    await fake_pod.settle()
+    gate.set()
+    await task
+
+  assert coordinator.data['presence']['left']['present'] is present
+
+
 @pytest.fixture
 def no_heartbeat() -> Generator[None]:
   """Turn off the client heartbeat."""
@@ -352,3 +382,45 @@ async def test_failed_refresh_after_hello_retries(
     return state.state if state else None
 
   await until(lambda: left_state() == 'off' and 'is back' in caplog.text)
+
+
+async def test_reconnect_backoff_doubles_to_the_cap_and_resets() -> None:
+  """Retries wait 1, 2, 4 ... 30 s, and 1 s again after a good connection."""
+  outcomes = [False] * 7 + [True, False]
+  delays: list[float] = []
+
+  class Stream:
+    async def __aenter__(self) -> Self:
+      if not outcomes.pop(0):
+        raise ConnectionError('refused')
+      return self
+
+    async def __aexit__(self, *_: object) -> None:
+      return None
+
+    def __aiter__(self) -> Stream:
+      return self
+
+    async def __anext__(self) -> None:
+      raise StopAsyncIteration
+
+  async def sleep(delay: float) -> None:
+    delays.append(delay)
+    if not outcomes:
+      raise asyncio.CancelledError
+
+  api = MagicMock(host='http://pod')
+  api.session.ws_connect = lambda *_, **__: Stream()
+  coordinator = MagicMock(last_update_success=True)
+  coordinator.async_refresh = AsyncMock()
+  coordinator.async_request_refresh = AsyncMock()
+  listener = PodEventListener(api, coordinator)
+
+  with (
+    patch('custom_components.nightstand.websocket.receive_hello', AsyncMock()),
+    patch('custom_components.nightstand.websocket.asyncio.sleep', sleep),
+    pytest.raises(asyncio.CancelledError),
+  ):
+    await listener.run()
+
+  assert delays == [1, 2, 4, 8, 16, 30, 30, 1, 2]
