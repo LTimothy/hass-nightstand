@@ -25,6 +25,7 @@ from .constants import (
   BUTTON_EVENT_TYPES,
   DOMAIN,
   LOG_ECHO_S,
+  TAP_BUTTONS,
   TAP_EVENT_TYPES,
 )
 from .coordinator import FreeSleepCoordinator
@@ -81,17 +82,19 @@ async def async_setup_entry(
   """
   pod, coordinator = hass.data[DOMAIN][entry.entry_id]
   status = coordinator.data['status']
+  versions = (status.get('coverVersion'), status.get('hubVersion'))
   # Only a Pod 5 cover or hub sends button frames.
-  has_buttons = 'Pod 5' in (
-    status.get('coverVersion'),
-    status.get('hubVersion'),
-  )
+  has_buttons = 'Pod 5' in versions
+  taps_are_buttons = versions == ('Pod 5', 'Pod 5')
 
   async_add_entities(
-    FreeSleepSideEvent(coordinator, side, description)
+    FreeSleepSideEvent(
+      coordinator, side, description, taps_are_buttons=taps_are_buttons
+    )
     for side in pod.sides
     for description in SIDE_EVENTS
-    if has_buttons or description.key != 'cover_buttons'
+    if (has_buttons or description.key != 'cover_buttons')
+    and not (taps_are_buttons and description.key == 'taps')
   )
 
 
@@ -107,6 +110,8 @@ class FreeSleepSideEvent(CoordinatorEntity[FreeSleepCoordinator], EventEntity):
     coordinator: FreeSleepCoordinator,
     side: Side,
     description: FreeSleepEventDescription,
+    *,
+    taps_are_buttons: bool = False,
   ) -> None:
     """
     Initialize the event entity.
@@ -114,9 +119,11 @@ class FreeSleepSideEvent(CoordinatorEntity[FreeSleepCoordinator], EventEntity):
     :param coordinator: The coordinator that receives the frames.
     :param side: The side of the pod.
     :param description: The entity description.
+    :param taps_are_buttons: Whether tap frames are plus and minus presses.
     """
     super().__init__(coordinator)
     self.side = side
+    self.taps_are_buttons = taps_are_buttons
     self.entity_description = description
     self._attr_name = description.name
     self._attr_unique_id = f'{side.id}_{description.key}'
@@ -137,6 +144,12 @@ class FreeSleepSideEvent(CoordinatorEntity[FreeSleepCoordinator], EventEntity):
   def _handle_frame(self, channel: str, payload: dict[str, Any]) -> None:
     """Fire an event for a frame that belongs to this entity."""
     description = self.entity_description
+    if channel == 'tap' and self.taps_are_buttons:
+      gesture = payload.get('gesture')
+      button = TAP_BUTTONS.get(gesture) if isinstance(gesture, str) else None
+      # As a log frame, so the record frame of the same press is dropped.
+      channel = 'button'
+      payload = {'side': payload.get('side'), 'button': button, 'source': 'log'}
     if channel != description.channel or payload.get('side') != self.side.type:
       return
 

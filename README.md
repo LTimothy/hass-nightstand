@@ -85,8 +85,6 @@ is in progress.
 
 ## Notes
 
-- On a Pod 5 hub, one cover button press fires both a Taps event and a Cover
-  buttons event. Automate on one of them.
 - A tap or press made while the event stream is disconnected is not delivered
   later.
 - Pod status and presence are pushed as they change. Everything is also

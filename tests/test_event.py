@@ -5,7 +5,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import entity_registry, translation
 from pytest_homeassistant.common import MockConfigEntry
 from syrupy import SnapshotAssertion
@@ -260,3 +260,75 @@ async def test_event_types_translated(hass: HomeAssistant) -> None:
         f'.state_attributes.event_type.state.{event_type}'
       )
       assert key in translations
+
+
+POD_5 = {'hubVersion': 'Pod 5', 'coverVersion': 'Pod 5'}
+POD_5_BUTTONS = 'event.pod_5_left_side_cover_buttons'
+
+
+@pytest.fixture
+def presses(hass: HomeAssistant) -> list[str]:
+  """Collect the event types the left Cover buttons fires."""
+  fired_types: list[str] = []
+
+  def _changed(event: Event) -> None:
+    state = event.data['new_state']
+    if (
+      event.data['entity_id'] == POD_5_BUTTONS
+      and state is not None
+      and state.state != 'unavailable'
+    ):
+      fired_types.append(state.attributes['event_type'])
+
+  hass.bus.async_listen('state_changed', _changed)
+  return fired_types
+
+
+@pytest.mark.parametrize('mock_device_status', [POD_5], indirect=True)
+@pytest.mark.usefixtures('pushed_integration', 'clock')
+async def test_pod_5_taps_fire_cover_buttons(
+  fake_pod: FakePod, presses: list[str]
+) -> None:
+  """On a Pod 5 hub and cover, triple and double taps are plus and minus."""
+  for gesture in ('tripleTap', 'doubleTap', 'quadTap'):
+    await fake_pod.push('tap', {'side': 'left', 'gesture': gesture})
+  await fake_pod.settle()
+
+  assert presses == ['plus', 'minus']
+
+
+@pytest.mark.parametrize('mock_device_status', [POD_5], indirect=True)
+@pytest.mark.usefixtures('pushed_integration')
+@pytest.mark.parametrize('first', ['tap', 'record'])
+async def test_pod_5_tap_and_record_fire_once(
+  fake_pod: FakePod, presses: list[str], clock: list[float], first: str
+) -> None:
+  """A tap and the record of the same press fire once, in either order."""
+  frames = {
+    'tap': ('tap', {'side': 'left', 'gesture': 'tripleTap'}),
+    'record': (
+      'button',
+      {'side': 'left', 'button': 'top', 'clicks': 1, 'source': 'record'},
+    ),
+  }
+  for name in (first, *(set(frames) - {first})):
+    await fake_pod.push(*frames[name])
+    await fake_pod.settle()
+    clock[0] += 5
+
+  assert presses == ['plus']
+
+
+@pytest.mark.parametrize('mock_device_status', [POD_5], indirect=True)
+async def test_pod_5_has_no_taps_entity(
+  hass: HomeAssistant, integration: MockConfigEntry
+) -> None:
+  """A Pod 5 hub and cover gets Cover buttons and no Taps."""
+  registry = entity_registry.async_get(hass)
+  keys = {
+    entry.unique_id.removeprefix(f'{integration.entry_id}_')
+    for entry in registry.entities.values()
+    if entry.config_entry_id == integration.entry_id and entry.domain == 'event'
+  }
+
+  assert keys == {'left_cover_buttons', 'right_cover_buttons'}

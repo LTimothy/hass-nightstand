@@ -52,3 +52,5 @@ BUTTON_EVENT_TYPES: Final = {
   'bottom': 'minus',
   'middle': 'center',
 }
+# A Pod 5 hub with a Pod 5 cover reports plus and minus as taps.
+TAP_BUTTONS: Final = {'tripleTap': 'top', 'doubleTap': 'bottom'}
