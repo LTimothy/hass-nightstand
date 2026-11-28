@@ -5,7 +5,7 @@ This module is loaded automatically by Home Assistant to set up switch entities
 for the Free Sleep Pod integration.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -54,6 +54,7 @@ class FreeSleepSwitchDescription(SwitchEntityDescription):
 
   get_value: Callable[[dict[str, Any]], bool] | None = None
   set_value: SetValueFunction | None = None
+  is_available: Callable[[Mapping[str, Any]], bool] | None = None
 
 
 class SetSideValueFunction(Protocol):
@@ -100,6 +101,7 @@ POD_SWITCHES: tuple[FreeSleepSwitchDescription, ...] = (
     off_icon='mdi:restart-off',
     get_value=lambda data: data['settings']['rebootDaily'],
     set_value=lambda pod, value: pod.set_reboot_daily(value),
+    is_available=lambda data: data['settings']['primePodDaily']['enabled'],
   ),
 )
 
@@ -196,6 +198,14 @@ class FreeSleepSwitch(CoordinatorEntity, SwitchEntity):
     :return: A dictionary containing device information.
     """
     return self.pod.device_info
+
+  @property
+  def available(self) -> bool:
+    """Return whether the setting behind this switch applies."""
+    is_available = self.entity_description.is_available
+    return super().available and (
+      is_available is None or is_available(self.coordinator.data)
+    )
 
   @property
   def is_on(self) -> bool:

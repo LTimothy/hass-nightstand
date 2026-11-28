@@ -238,3 +238,23 @@ async def test_pause_schedule_turn_on_replaces_shorter_pause(
       }
     },
   )
+
+
+async def test_restart_before_priming_needs_prime_daily(
+  hass: HomeAssistant, integration: MockConfigEntry
+) -> None:
+  """Restart before priming is unavailable while Prime daily is off."""
+  entity_id = 'switch.pod_4_restart_before_priming'
+  state = hass.states.get(entity_id)
+  assert isinstance(state, State)
+  assert state.state == 'on'
+
+  _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  new_data = deepcopy(coordinator.data)
+  new_data['settings']['primePodDaily']['enabled'] = False
+  coordinator.async_set_updated_data(new_data)
+  await hass.async_block_till_done()
+
+  state = hass.states.get(entity_id)
+  assert isinstance(state, State)
+  assert state.state == 'unavailable'
