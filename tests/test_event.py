@@ -13,6 +13,7 @@ from syrupy import SnapshotAssertion
 from custom_components.nightstand.constants import DOMAIN
 from custom_components.nightstand.event import SIDE_EVENTS
 from tests.fake_pod import FakePod
+from tests.test_websocket import coordinator_of
 
 
 @pytest.fixture
@@ -191,6 +192,36 @@ async def test_log_after_window_fires(
   clock[0] += 31
   await press(fake_pod, 'log')
   assert fired(hass) != first
+
+
+@pytest.mark.usefixtures('pushed_integration')
+async def test_record_after_its_log_fires_once(
+  hass: HomeAssistant, fake_pod: FakePod, clock: list[float]
+) -> None:
+  """A record frame that arrives after the log frame of its press is dropped."""
+  await press(fake_pod, 'log')
+  first = fired(hass)
+  clock[0] += 20
+  await press(fake_pod, 'record')
+  assert fired(hass) == first
+  clock[0] += 1
+  await press(fake_pod, 'record')
+  assert fired(hass) != first
+
+
+async def test_events_unavailable_while_the_pod_is_down(
+  hass: HomeAssistant,
+  pushed_integration: MockConfigEntry,  # noqa: ARG001
+  fake_pod: FakePod,
+) -> None:
+  """Taps go unavailable with the rest of the Pod when a poll fails."""
+  fake_pod.errors['/api/deviceStatus'] = 503
+  await coordinator_of(hass).async_refresh()
+  await hass.async_block_till_done()
+
+  state = hass.states.get('event.pod_4_left_side_taps')
+  assert state is not None
+  assert state.state == 'unavailable'
 
 
 @pytest.mark.parametrize(

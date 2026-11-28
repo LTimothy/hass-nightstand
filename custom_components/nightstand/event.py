@@ -19,6 +19,7 @@ from homeassistant.components.event import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .constants import (
   BUTTON_EVENT_TYPES,
@@ -94,7 +95,7 @@ async def async_setup_entry(
   )
 
 
-class FreeSleepSideEvent(EventEntity):
+class FreeSleepSideEvent(CoordinatorEntity[FreeSleepCoordinator], EventEntity):
   """An event entity fed by tap or button frames for one side."""
 
   entity_description: FreeSleepEventDescription
@@ -114,12 +115,13 @@ class FreeSleepSideEvent(EventEntity):
     :param side: The side of the pod.
     :param description: The entity description.
     """
-    self.coordinator = coordinator
+    super().__init__(coordinator)
     self.side = side
     self.entity_description = description
     self._attr_name = description.name
     self._attr_unique_id = f'{side.id}_{description.key}'
     self._recorded_at: dict[str, float] = {}
+    self._logged_at: dict[str, float] = {}
 
   @property
   def device_info(self) -> dict:
@@ -145,16 +147,18 @@ class FreeSleepSideEvent(EventEntity):
     if event_type is None:
       return
 
-    # The server can resend a recorded press from its log 15 to 25 s later.
+    # A press can arrive twice, from its record and from the log, in either
+    # order. Drop the second copy within the echo window.
     now = monotonic()
     source = payload.get('source')
     if source == 'record':
+      if now - self._logged_at.pop(event_type, -inf) < LOG_ECHO_S:
+        return
       self._recorded_at[event_type] = now
-    elif (
-      source == 'log'
-      and now - self._recorded_at.get(event_type, -inf) < LOG_ECHO_S
-    ):
-      return
+    elif source == 'log':
+      if now - self._recorded_at.get(event_type, -inf) < LOG_ECHO_S:
+        return
+      self._logged_at[event_type] = now
 
     self._trigger_event(
       event_type,
