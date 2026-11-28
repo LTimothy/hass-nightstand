@@ -37,8 +37,8 @@ Taps fires `double_tap`, `triple_tap` or `quad_tap`. Cover buttons fires
 
 Presence, heart rate, breathing rate, room and bed temperature, and cover
 button events need Biometrics turned on in Nightstand. Room and bed
-temperature are not reported by every Pod. Presence is unknown when
-Nightstand has had no presence report for 5 minutes.
+temperature are not reported by every Pod. Presence, room temperature and
+bed temperature are unknown when Nightstand has had no report for 5 minutes.
 
 Sleep score is the 0 to 100 score of the newest sleep record that ended in
 the last 48 hours. Nightstand writes a night's record by noon, Pod time, and
@@ -46,8 +46,7 @@ the score is checked every 15 minutes. It needs Biometrics and the Sleep
 score feature turned on in Nightstand.
 
 A side that is off when its next alarm comes rings only if Ring alarms when
-the side is off is turned on in Nightstand. Next alarm is unavailable on
-Nightstand versions that do not report it.
+the side is off is turned on in Nightstand.
 
 Turning Pause schedule on pauses that side's schedule for tonight only.
 Turning it off resumes the schedule, which can turn the side on if its night
@@ -62,9 +61,11 @@ is in progress.
 - Pod status and presence are pushed as they change. Settings and vitals are
   polled every 30 seconds, and so is everything else while the event stream
   is down.
-- A temperature change from Home Assistant counts as a change by hand. If
-  that side's next scheduled change is within 3 hours, its schedule pauses
-  for 12 hours.
+- Setting a temperature from Home Assistant counts as a change by hand, as
+  in the Nightstand app: if that side's next scheduled change is within 3
+  hours, its scheduled temperature changes are skipped for 12 hours, and a
+  Smart Schedule night holds its curve instead. Turning a side on or off
+  does not.
 - `plus` is the top button, even with Swap plus and minus on in Nightstand.
 - The update entity and the `execute` and `set_schedule` services from
   hass-free-sleep are not included. Update Nightstand under Settings >
