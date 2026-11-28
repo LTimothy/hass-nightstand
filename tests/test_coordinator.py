@@ -1,8 +1,11 @@
 """Tests for the coordinator module."""
 
+import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import pytest
+from aiohttp import ClientError
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
@@ -74,3 +77,27 @@ async def test_presence_false_since_cleared_on_refresh(  # noqa: PLR0913
   assert coordinator.last_update_success
   assert 'left' not in coordinator.presence_false_since
   assert 'right' not in coordinator.presence_false_since
+
+
+async def test_failed_polls_leave_logging_to_home_assistant(
+  hass: HomeAssistant,
+  api: FreeSleepAPI,
+  http: AiohttpClientMocker,
+  url: Url,
+  caplog: pytest.LogCaptureFixture,
+) -> None:
+  """Failed polls log only Home Assistant's one error, not one per poll."""
+  coordinator = FreeSleepCoordinator(hass, api)
+  http.get(url('/api/deviceStatus'), exc=ClientError('refused'))
+
+  await coordinator.async_refresh()
+  await coordinator.async_refresh()
+
+  errors = [
+    record
+    for record in caplog.records
+    if record.name == 'custom_components.nightstand'
+    and record.levelno >= logging.ERROR
+  ]
+  assert len(errors) == 1
+  assert 'refused' in errors[0].getMessage()

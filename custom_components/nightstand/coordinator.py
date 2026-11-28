@@ -174,23 +174,10 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
         next_alarm,
         missed_alarms,
       ) = await gather(*requests)
-    except TimeoutError as error:
-      log.error(
-        f'Timeout while fetching data from device at "{self.api.host}".'
-      )
-      raise UpdateFailed from error
-    except ClientError as error:
-      log.error(
-        f'Client error while fetching data from device at "{self.api.host}": '
-        f'{error}'
-      )
-      raise UpdateFailed from error
     except Exception as error:
-      log.error(
-        'Unexpected error while fetching data from device at'
-        f'"{self.api.host}": {error}'
-      )
-      raise UpdateFailed from error
+      # Home Assistant logs the first failure and the recovery.
+      message = f'Could not fetch data from "{self.api.host}": {error!r}'
+      raise UpdateFailed(message) from error
 
     # A status frame merged during the gather is newer than the poll.
     if self.data and self.data['status'] is not before:
