@@ -314,12 +314,13 @@ def presses(hass: HomeAssistant) -> list[str]:
 @pytest.mark.parametrize('mock_device_status', [POD_5], indirect=True)
 @pytest.mark.usefixtures('pushed_integration', 'clock')
 async def test_pod_5_taps_fire_cover_buttons(
-  fake_pod: FakePod, presses: list[str]
+  fake_pod: FakePod, presses: list[str], freezer: FrozenDateTimeFactory
 ) -> None:
   """On a Pod 5 hub and cover, triple and double taps are plus and minus."""
   for gesture in ('tripleTap', 'doubleTap', 'quadTap'):
     await fake_pod.push('tap', {'side': 'left', 'gesture': gesture})
-  await fake_pod.settle()
+    await fake_pod.settle()
+    freezer.tick(2)
 
   assert presses == ['plus', 'minus']
 
