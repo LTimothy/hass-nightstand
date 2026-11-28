@@ -1,6 +1,6 @@
 [project]
 name = "hass-nightstand"
-version = "0.1.0"
+version = "0.1.1"
 description = "Home Assistant integration for Nightstand"
 license = "MIT"
 authors = [
