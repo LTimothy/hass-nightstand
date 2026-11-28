@@ -11,7 +11,7 @@ Not affiliated with, endorsed by, or supported by Eight Sleep, Inc.
 ## Requirements
 
 - Nightstand 3.12.0 or newer
-- Home Assistant 2026.8 or newer
+- Home Assistant 2025.11 or newer
 
 ## Install
 
@@ -23,7 +23,7 @@ On Home Assistant 2026.11 or newer:
 2. Select Install, then enter the Pod's address with its port, for example
    `http://10.0.0.5:3000`.
 
-On Home Assistant 2026.8 to 2026.10, with HACS:
+On Home Assistant 2025.11 to 2026.10, with HACS:
 
 1. In HACS, open the menu, choose Custom repositories, and add
    `https://github.com/LTimothy/hass-nightstand` with the type Integration.
