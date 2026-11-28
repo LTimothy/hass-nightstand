@@ -262,38 +262,6 @@ async def test_fetch_presence(
   assert_last_call(http, 'GET', url('/api/metrics/presence'))
 
 
-async def test_fetch_current_version(
-  api: FreeSleepAPI,
-  mock_device_status: dict[str, Any],
-  http: AiohttpClientMocker,
-  url: Url,
-) -> None:
-  """Test fetching current firmware version."""
-  http.get(url('/api/deviceStatus'), json=mock_device_status)
-
-  result = await api.fetch_current_version()
-  assert result == '2.1.3'
-  assert_last_call(http, 'GET', url('/api/deviceStatus'))
-
-
-async def test_fetch_latest_version(
-  api: FreeSleepAPI,
-  mock_latest_version: dict[str, Any],
-  http: AiohttpClientMocker,
-  url: Url,
-) -> None:
-  """Test fetching latest firmware version."""
-  http.get(url('/custom/github/server-info.json'), json=mock_latest_version)
-
-  with patch(
-    'custom_components.nightstand.api.SERVER_INFO_URL',
-    url('/custom/github/server-info.json'),
-  ):
-    result = await api.fetch_latest_version()
-    assert result == '2.2.0'
-    assert_last_call(http, 'GET', url('/custom/github/server-info.json'))
-
-
 async def test_update_device_status(
   api: FreeSleepAPI,
   http: AiohttpClientMocker,

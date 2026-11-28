@@ -20,7 +20,6 @@ from syrupy import SnapshotAssertion
 from yarl import URL
 
 from custom_components.nightstand import DOMAIN, FreeSleepAPI
-from custom_components.nightstand.constants import SERVER_INFO_URL
 from tests.fake_pod import FakePod
 from tests.helpers import AssertPost, Json, Url
 
@@ -274,12 +273,6 @@ def mock_presence() -> dict[str, Any]:
 
 
 @pytest.fixture
-def mock_latest_version() -> dict[str, Any]:
-  """Fixture to provide a mock latest firmware version response."""
-  return {'version': '2.2.0', 'branch': 'main'}
-
-
-@pytest.fixture
 def mock_coordinator_data(
   mock_device_status: dict[str, Any],
   mock_settings: dict[str, Any],
@@ -329,7 +322,6 @@ async def integration(  # noqa: PLR0913
   mock_services: dict[str, Any],
   mock_vitals: dict[str, Any],
   mock_presence: dict[str, Any],
-  mock_latest_version: dict[str, Any],
   mock_config_entry: MockConfigEntry,
 ) -> MockConfigEntry:
   """
@@ -343,7 +335,6 @@ async def integration(  # noqa: PLR0913
   http.get(url('/api/services'), json=mock_services)
   http.get(url('/api/metrics/vitals/summary'), json=mock_vitals)
   http.get(url('/api/metrics/presence'), json=mock_presence)
-  http.get(SERVER_INFO_URL, json=mock_latest_version)
 
   mock_config_entry.add_to_hass(hass)
 

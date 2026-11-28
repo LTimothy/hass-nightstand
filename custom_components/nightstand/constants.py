@@ -16,8 +16,6 @@ SCHEDULES_ENDPOINT: Final = '/api/schedules'
 VITALS_SUMMARY_ENDPOINT: Final = '/api/metrics/vitals/summary'
 PRESENCE_ENDPOINT: Final = '/api/metrics/presence'
 
-SERVER_INFO_URL: Final = 'https://raw.githubusercontent.com/throwaway31265/free-sleep/refs/heads/main/server/src/serverInfo.json'
-
 EIGHT_SLEEP_MIN_TEMPERATURE_F: Final = 55
 EIGHT_SLEEP_MAX_TEMPERATURE_F: Final = 110
 EIGHT_SLEEP_TEMPERATURE_STEP_F: Final = 0.5
