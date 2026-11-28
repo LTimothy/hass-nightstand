@@ -22,10 +22,12 @@ from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
   DataUpdateCoordinator,
 )
+from homeassistant.util import dt as dt_util
 
 from . import FreeSleepCoordinator
 from .constants import DOMAIN
 from .pod import Pod, Side
+from .utils import is_schedule_paused
 
 
 class SetValueFunction(Protocol):
@@ -111,6 +113,19 @@ POD_SIDE_SWITCHES: tuple[FreeSleepSideSwitchDescription, ...] = (
     off_icon='mdi:home',
     get_value=lambda data: data['settings']['awayMode'],
     set_value=lambda pod, side, value: side.set_away_mode(value),  # noqa: ARG005
+  ),
+  FreeSleepSideSwitchDescription(
+    name='Pause schedule',
+    key='pause_schedule',
+    translation_key='pause_schedule',
+    device_class=SwitchDeviceClass.SWITCH,
+    on_icon='mdi:calendar-remove',
+    off_icon='mdi:calendar-check',
+    get_value=lambda data: is_schedule_paused(
+      data['settings'].get('scheduleOverrides', {}).get('pause'),
+      dt_util.utcnow(),
+    ),
+    set_value=lambda pod, side, value: side.set_schedule_pause(value),  # noqa: ARG005
   ),
 )
 

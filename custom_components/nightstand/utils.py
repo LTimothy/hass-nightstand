@@ -1,6 +1,11 @@
 """Utility functions used in the Free Sleep integration."""
 
+from collections.abc import Iterable
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
 from homeassistant.const import UnitOfTemperature
+from homeassistant.util import dt as dt_util
 
 
 def unit_to_fahrenheit(unit: UnitOfTemperature, value: float) -> int:
@@ -17,3 +22,41 @@ def unit_to_fahrenheit(unit: UnitOfTemperature, value: float) -> int:
 
   celsius_value = value - 273.15 if unit == UnitOfTemperature.KELVIN else value
   return round((celsius_value * 1.8) + 32)
+
+
+def tonight_only_end(power_offs: Iterable[datetime], now: datetime) -> datetime:
+  """
+  Return when a Tonight only pause ends, as the Nightstand app computes it:
+  the next power off when it is due within a day, otherwise noon, today
+  before 6 AM and tomorrow after that.
+
+  :param power_offs: The side's scheduled power offs.
+  :param now: The current time in the Pod's time zone.
+  :return: The end of the pause in the Pod's time zone.
+  """
+  # Compared in UTC, as aware times sharing a zone compare by wall time.
+  now_utc = now.astimezone(UTC)
+  off = min(
+    (at for at in power_offs if at.astimezone(UTC) > now_utc), default=None
+  )
+  if off is not None and off.astimezone(UTC) - now_utc <= timedelta(days=1):
+    return off.astimezone(now.tzinfo)
+
+  noon = now.replace(hour=12, minute=0, second=0, microsecond=0)
+  return noon if now.hour < 6 else noon + timedelta(days=1)
+
+
+def is_schedule_paused(pause: dict[str, Any] | None, now: datetime) -> bool:
+  """
+  Return whether a side's schedule is paused, by the server's rule: while
+  active, and before its end if it has one.
+
+  :param pause: The side's `scheduleOverrides.pause`, if any.
+  :param now: The current time.
+  """
+  if not pause or not pause.get('active'):
+    return False
+  if not pause.get('expiresAt'):
+    return True
+  end = dt_util.parse_datetime(pause['expiresAt'])
+  return end is not None and now < end

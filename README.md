@@ -24,10 +24,10 @@ Not affiliated with, endorsed by, or supported by Eight Sleep, Inc.
 
 One device for the Pod and one for each side of the bed.
 
-- Each side: temperature and power, away mode, presence, bed temperature,
-  heart rate, breathing rate (off by default), sleep score (off by default),
-  the next alarm scheduled, Alarm ringing, a Stop alarm button, and events
-  for taps and, with a Pod 5 cover or hub, cover buttons
+- Each side: temperature and power, away mode, pause schedule, presence,
+  bed temperature, heart rate, breathing rate (off by default), sleep score
+  (off by default), the next alarm scheduled, Alarm ringing, a Stop alarm
+  button, and events for taps and, with a Pod 5 cover or hub, cover buttons
 - Pod: priming, water level, room temperature, LED brightness, daily priming
   and its time, restart before priming, Prime now, Restart, and the
   Nightstand version
@@ -47,6 +47,10 @@ score feature turned on in Nightstand.
 A side that is off when its next alarm comes rings only if Ring alarms when
 the side is off is turned on in Nightstand. Next alarm is unavailable on
 Nightstand versions that do not report it.
+
+Turning Pause schedule on pauses that side's schedule for tonight only.
+Turning it off resumes the schedule, which can turn the side on if its night
+is in progress.
 
 ## Notes
 

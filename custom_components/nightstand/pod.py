@@ -1,14 +1,19 @@
 """Classes to represent a Free Sleep Pod device and its sides."""
 
+from datetime import datetime, timedelta
 from typing import Any
 
+from aiohttp import ClientResponseError
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.util import dt as dt_util
 
 from .constants import DOMAIN, PodSide
 from .coordinator import FreeSleepCoordinator, PodState
+from .utils import is_schedule_paused, tonight_only_end
 
 
 class Pod:
@@ -228,6 +233,59 @@ class Side:
     await self.pod.api.update_device_status(
       {self.type: {'isAlarmVibrating': False}}
     )
+
+  async def set_schedule_pause(self, paused: bool) -> None:
+    """
+    Pause this side's schedule for tonight only, or resume it.
+
+    :param paused: True to pause until tonight's end, False to resume.
+    """
+    expires_at = ''
+    if paused:
+      zone = dt_util.get_time_zone(
+        self.coordinator.data['settings'].get('timeZone') or 'UTC'
+      )
+      now = datetime.now(zone)
+      sleeps = await self.pod.api.fetch_sleeps(
+        self.type, now, now + timedelta(days=1)
+      )
+      power_offs = [
+        parsed
+        for sleep in sleeps
+        for event in sleep.get('events', [])
+        if event.get('kind') == 'power-off'
+        and (parsed := dt_util.parse_datetime(event['at'])) is not None
+      ]
+      end = tonight_only_end(power_offs, now)
+      stored = (
+        self.coordinator.data['settings'][self.type]
+        .get('scheduleOverrides', {})
+        .get('pause')
+      )
+      # A pause set in the app that lasts past tonight already covers it.
+      if is_schedule_paused(stored, dt_util.utcnow()) and (
+        (stored_end := dt_util.parse_datetime(stored.get('expiresAt') or ''))
+        is None
+        or stored_end >= end
+      ):
+        return
+      expires_at = end.isoformat(timespec='seconds')
+
+    pause = {'active': paused, 'expiresAt': expires_at}
+    try:
+      await self.pod.api.update_settings(
+        {self.type: {'scheduleOverrides': {'pause': pause}}}
+      )
+    except ClientResponseError as error:
+      if error.status == 400:
+        raise HomeAssistantError(error.message) from error
+      raise
+
+    data = self.coordinator.data
+    data['settings'][self.type].setdefault('scheduleOverrides', {})['pause'] = (
+      pause
+    )
+    self.coordinator.async_set_updated_data(data)
 
   async def set_away_mode(self, enabled: bool) -> None:
     """

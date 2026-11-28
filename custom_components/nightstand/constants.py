@@ -13,6 +13,7 @@ PRESENCE_ENDPOINT: Final = '/api/metrics/presence'
 SLEEP_ENDPOINT: Final = '/api/metrics/sleep'
 SLEEP_SCORE_ENDPOINT: Final = '/api/metrics/sleep-score'
 NEXT_ALARM_ENDPOINT: Final = '/api/alarms/next'
+RHYTHM_SLEEPS_ENDPOINT: Final = '/api/rhythms/sleeps'
 EVENTS_ENDPOINT: Final = '/ws/events'
 
 HELLO_TIMEOUT_S: Final = 10

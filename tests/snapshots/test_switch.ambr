@@ -13,6 +13,15 @@
     dict({
       'device_class': None,
       'disabled_by': None,
+      'entity_category': None,
+      'entity_id': 'switch.pod_4_left_side_pause_schedule',
+      'original_name': 'Pause schedule',
+      'translation_key': 'pause_schedule',
+      'unique_id': 'test_left_pause_schedule',
+    }),
+    dict({
+      'device_class': None,
+      'disabled_by': None,
       'entity_category': <EntityCategory.CONFIG: 'config'>,
       'entity_id': 'switch.pod_4_prime_daily',
       'original_name': 'Prime daily',
@@ -36,6 +45,15 @@
       'original_name': 'Away mode',
       'translation_key': 'away_mode',
       'unique_id': 'test_right_away_mode',
+    }),
+    dict({
+      'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
+      'entity_id': 'switch.pod_4_right_side_pause_schedule',
+      'original_name': 'Pause schedule',
+      'translation_key': 'pause_schedule',
+      'unique_id': 'test_right_pause_schedule',
     }),
   ])
 # ---

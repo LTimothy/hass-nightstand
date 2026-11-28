@@ -148,6 +148,7 @@ def mock_settings() -> dict[str, Any]:
       'scheduleOverrides': {
         'temperatureSchedules': {'disabled': False, 'expiresAt': ''},
         'alarm': {'disabled': False, 'timeOverride': '', 'expiresAt': ''},
+        'pause': {'active': False, 'expiresAt': ''},
       },
       'taps': {
         'doubleTap': {
@@ -174,6 +175,7 @@ def mock_settings() -> dict[str, Any]:
       'scheduleOverrides': {
         'temperatureSchedules': {'disabled': False, 'expiresAt': ''},
         'alarm': {'disabled': False, 'timeOverride': '', 'expiresAt': ''},
+        'pause': {'active': False, 'expiresAt': ''},
       },
       'taps': {
         'doubleTap': {

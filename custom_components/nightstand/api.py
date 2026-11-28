@@ -20,6 +20,7 @@ from .constants import (
   JOBS_ENDPOINT,
   NEXT_ALARM_ENDPOINT,
   PRESENCE_ENDPOINT,
+  RHYTHM_SLEEPS_ENDPOINT,
   SERVICES_ENDPOINT,
   SETTINGS_ENDPOINT,
   SLEEP_ENDPOINT,
@@ -78,6 +79,20 @@ class FreeSleepAPI:
     log.debug(f'-> {data}')
     return data
 
+  async def error_message(self, response: ClientResponse) -> str | None:
+    """
+    Return the `error` field of an error response, if it has one.
+
+    :param response: The HTTP response object.
+    """
+    try:
+      body = await response.json(content_type=None)
+    except ValueError:
+      return None
+    return (
+      str(body['error']) if isinstance(body, dict) and 'error' in body else None
+    )
+
   async def get(
     self, url: str, params: Mapping[str, str] | None = None
   ) -> dict[str, Any]:
@@ -108,7 +123,13 @@ class FreeSleepAPI:
     async with self._lock:
       log.debug(f'POST {url} with data "{json_data}".')
       async with self.session.post(url, json=json_data, timeout=10) as response:
-        response.raise_for_status()
+        try:
+          response.raise_for_status()
+        except ClientResponseError as error:
+          # The server says why it refused, for example an away side.
+          if response.status == 400:
+            error.message = await self.error_message(response) or error.message
+          raise
         return await self.parse_response(response)
 
   async def fetch_device_status(self) -> dict[str, Any]:
@@ -173,6 +194,29 @@ class FreeSleepAPI:
     log.debug(f'Fetching presence data from device at "{url}".')
 
     return await self.get(url)
+
+  async def fetch_sleeps(
+    self, side: PodSide, start: datetime, end: datetime
+  ) -> list[dict[str, Any]]:
+    """
+    Fetch the scheduled sleeps of a side that overlap a window.
+
+    :param side: The side of the pod ("left" or "right").
+    :param start: The start of the window.
+    :param end: The end of the window.
+    :return: The sleeps, from Rhythms or the weekly schedule.
+    """
+    return cast(
+      'list[dict[str, Any]]',
+      await self.get(
+        f'{self.host}{RHYTHM_SLEEPS_ENDPOINT}',
+        params={
+          'side': side,
+          'from': start.isoformat(timespec='seconds'),
+          'to': end.isoformat(timespec='seconds'),
+        },
+      ),
+    )
 
   async def fetch_next_alarm(self) -> dict[str, Any] | None:
     """
