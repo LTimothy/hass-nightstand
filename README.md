@@ -25,8 +25,9 @@ Not affiliated with, endorsed by, or supported by Eight Sleep, Inc.
 One device for the Pod and one for each side of the bed.
 
 - Each side: temperature and power, away mode, presence, bed temperature,
-  heart rate and breathing rate (off by default), a Stop alarm button, and
-  events for taps and, with a Pod 5 cover or hub, cover buttons
+  heart rate and breathing rate (off by default), Alarm ringing, a Stop
+  alarm button, and events for taps and, with a Pod 5 cover or hub, cover
+  buttons
 - Pod: priming, water level, room temperature, LED brightness, daily priming
   and its time, restart before priming, Prime now, Restart, and the
   Nightstand version

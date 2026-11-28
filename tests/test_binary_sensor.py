@@ -12,6 +12,7 @@ from syrupy import SnapshotAssertion
 from custom_components.nightstand.constants import (
   DOMAIN,
 )
+from tests.fake_pod import FakePod
 
 
 @pytest.fixture
@@ -181,3 +182,52 @@ async def test_presence_unknown_without_biometrics(
   sensor = hass.states.get('binary_sensor.pod_4_left_side_presence')
   assert isinstance(sensor, State)
   assert sensor.state == 'unknown'
+
+
+async def test_alarm_ringing(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+) -> None:
+  """Alarm ringing follows the side's alarm, with or without Biometrics."""
+  sensor = hass.states.get('binary_sensor.pod_4_left_side_alarm_ringing')
+  assert isinstance(sensor, State)
+  assert sensor.state == 'off'
+  assert sensor.attributes.get('friendly_name') == (
+    'Pod 4 left side Alarm ringing'
+  )
+  assert sensor.attributes.get('device_class') is None
+
+  _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  new_data = deepcopy(coordinator.data)
+  new_data['status']['left']['isAlarmVibrating'] = True
+  new_data['services']['biometrics']['enabled'] = False
+
+  coordinator.async_set_updated_data(new_data)
+  await hass.async_block_till_done()
+
+  sensor = hass.states.get('binary_sensor.pod_4_left_side_alarm_ringing')
+  assert isinstance(sensor, State)
+  assert sensor.state == 'on'
+  right = hass.states.get('binary_sensor.pod_4_right_side_alarm_ringing')
+  assert isinstance(right, State)
+  assert right.state == 'off'
+
+
+async def test_alarm_ringing_follows_status_frames(
+  hass: HomeAssistant,
+  pushed_integration: MockConfigEntry,  # noqa: ARG001
+  fake_pod: FakePod,
+  mock_device_status: dict[str, Any],
+) -> None:
+  """A device-status frame flips Alarm ringing without a fetch."""
+  fetches = len(fake_pod.gets)
+  await fake_pod.push(
+    'device-status',
+    {'right': {**mock_device_status['right'], 'isAlarmVibrating': True}},
+  )
+  await fake_pod.settle()
+
+  sensor = hass.states.get('binary_sensor.pod_4_right_side_alarm_ringing')
+  assert isinstance(sensor, State)
+  assert sensor.state == 'on'
+  assert len(fake_pod.gets) == fetches

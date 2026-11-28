@@ -65,9 +65,10 @@ class FreeSleepSideBinarySensorDescription(BinarySensorEntityDescription):
   """A class that describes Free Sleep Pod side binary sensor entities."""
 
   name: str
-  device_class: BinarySensorDeviceClass
+  device_class: BinarySensorDeviceClass | None = None
   icon_on: str | None = None
   icon_off: str | None = None
+  requires_biometrics: bool = False
 
   get_value: Callable[[dict[str, Any]], bool] | None = None
 
@@ -80,7 +81,15 @@ POD_SIDE_BINARY_SENSORS: tuple[FreeSleepSideBinarySensorDescription, ...] = (
     device_class=BinarySensorDeviceClass.OCCUPANCY,
     icon_on='mdi:bed',
     icon_off='mdi:bed-empty',
+    requires_biometrics=True,
     get_value=lambda data: data['presence']['present'],
+  ),
+  FreeSleepSideBinarySensorDescription(
+    name='Alarm ringing',
+    key='alarm_ringing',
+    translation_key='alarm_ringing',
+    icon='mdi:alarm',
+    get_value=lambda data: data['status']['isAlarmVibrating'],
   ),
 )
 
@@ -229,7 +238,10 @@ class FreeSleepSideBinarySensor(
     :return: True if the sensor is on, False otherwise.
     """
     # Presence is stale while Biometrics is off.
-    if not self.coordinator.data['services']['biometrics']['enabled']:
+    if (
+      self.entity_description.requires_biometrics
+      and not self.coordinator.data['services']['biometrics']['enabled']
+    ):
       return None
     if self.entity_description.get_value:
       data = self.side.get_side_data(self.coordinator.data)
