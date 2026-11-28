@@ -149,7 +149,7 @@ async def async_setup_entry(
     for description in POD_SWITCHES
   ]
 
-  async_add_entities(switches, update_before_add=True)
+  async_add_entities(switches)
 
   for side in pod.sides:
     side_switches = [
@@ -157,7 +157,7 @@ async def async_setup_entry(
       for description in POD_SIDE_SWITCHES
     ]
 
-    async_add_entities(side_switches, update_before_add=True)
+    async_add_entities(side_switches)
 
 
 class FreeSleepSwitch(CoordinatorEntity, SwitchEntity):

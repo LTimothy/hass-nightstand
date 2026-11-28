@@ -122,7 +122,7 @@ async def async_setup_entry(
     for description in SIDE_BUTTONS
   ]
 
-  async_add_entities(buttons, update_before_add=True)
+  async_add_entities(buttons)
 
 
 class FreeSleepButton(CoordinatorEntity, ButtonEntity):

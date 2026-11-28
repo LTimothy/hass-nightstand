@@ -73,7 +73,7 @@ async def async_setup_entry(
     for description in POD_SENSORS
   ]
 
-  async_add_entities(numbers, update_before_add=True)
+  async_add_entities(numbers)
 
 
 class FreeSleepNumber(CoordinatorEntity[FreeSleepCoordinator], NumberEntity):
@@ -133,5 +133,3 @@ class FreeSleepNumber(CoordinatorEntity[FreeSleepCoordinator], NumberEntity):
     """
     if self.entity_description.set_value:
       await self.entity_description.set_value(self.pod, value)
-
-    await self.coordinator.async_request_refresh()

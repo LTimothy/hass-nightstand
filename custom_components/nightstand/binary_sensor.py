@@ -118,7 +118,7 @@ async def async_setup_entry(
     for description in POD_BINARY_SENSORS
   ]
 
-  async_add_entities(binary_sensors, update_before_add=True)
+  async_add_entities(binary_sensors)
 
   for side in pod.sides:
     side_binary_sensors = [
@@ -126,7 +126,7 @@ async def async_setup_entry(
       for description in POD_SIDE_BINARY_SENSORS
     ]
 
-    async_add_entities(side_binary_sensors, update_before_add=True)
+    async_add_entities(side_binary_sensors)
 
 
 class FreeSleepBinarySensor(

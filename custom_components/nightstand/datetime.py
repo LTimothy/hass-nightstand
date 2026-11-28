@@ -22,10 +22,7 @@ async def async_setup_entry(
 ) -> None:
   """Set up a one-time alarm entity for each side."""
   pod, coordinator = hass.data[DOMAIN][entry.entry_id]
-  async_add_entities(
-    [OneOffAlarm(coordinator, side) for side in pod.sides],
-    update_before_add=True,
-  )
+  async_add_entities([OneOffAlarm(coordinator, side) for side in pod.sides])
 
 
 class OneOffAlarm(CoordinatorEntity[FreeSleepCoordinator], DateTimeEntity):

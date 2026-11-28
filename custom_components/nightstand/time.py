@@ -63,7 +63,7 @@ async def async_setup_entry(
     FreeSleepTime(coordinator, pod, description) for description in POD_TIMES
   ]
 
-  async_add_entities(side_switches, update_before_add=True)
+  async_add_entities(side_switches)
 
 
 class FreeSleepTime(CoordinatorEntity, TimeEntity):
@@ -129,5 +129,3 @@ class FreeSleepTime(CoordinatorEntity, TimeEntity):
     if self.entity_description.set_value:
       time_string = value.strftime('%H:%M')
       await self.entity_description.set_value(self.pod, time_string)
-
-    await self.coordinator.async_request_refresh()

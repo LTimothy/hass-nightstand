@@ -75,7 +75,7 @@ async def async_setup_entry(
       for description in POD_SIDE_CLIMATES
     ]
 
-    async_add_entities(side_switches, update_before_add=True)
+    async_add_entities(side_switches)
 
 
 class FreeSleepSideClimate(
@@ -170,8 +170,6 @@ class FreeSleepSideClimate(
     if temperature is not None:
       await self.side.set_target_temperature(temperature)
 
-    await self.coordinator.async_request_refresh()
-
   async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
     """
     Set the HVAC mode.
@@ -183,14 +181,10 @@ class FreeSleepSideClimate(
     else:
       await self.side.set_active(True)
 
-    await self.coordinator.async_request_refresh()
-
   async def async_turn_on(self) -> None:
     """Turn the climate entity on."""
     await self.side.set_active(True)
-    await self.coordinator.async_request_refresh()
 
   async def async_turn_off(self) -> None:
     """Turn the climate entity off."""
     await self.side.set_active(False)
-    await self.coordinator.async_request_refresh()

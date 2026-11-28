@@ -185,7 +185,7 @@ async def async_setup_entry(
     for description in POD_SENSORS
   ]
 
-  async_add_entities(sensors, update_before_add=True)
+  async_add_entities(sensors)
 
   for side in pod.sides:
     side_switches = [
@@ -193,7 +193,7 @@ async def async_setup_entry(
       for description in POD_SIDE_SENSORS
     ]
 
-    async_add_entities(side_switches, update_before_add=True)
+    async_add_entities(side_switches)
 
 
 class FreeSleepSensor(CoordinatorEntity[FreeSleepCoordinator], SensorEntity):
