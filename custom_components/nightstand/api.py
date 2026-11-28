@@ -243,19 +243,13 @@ class FreeSleepAPI:
       ),
     )
 
-  async def fetch_next_alarm(self) -> dict[str, Any] | None:
+  async def fetch_next_alarm(self) -> dict[str, Any]:
     """
     Fetch the next scheduled alarm for each side.
 
-    :return: The alarm for each side, or None if the server has no route.
+    :return: The alarm for each side, or None for a side with no alarm.
     """
-    try:
-      return await self.get(f'{self.host}{NEXT_ALARM_ENDPOINT}')
-    except ClientResponseError as error:
-      # Servers before the route answer 404.
-      if error.status == 404:
-        return None
-      raise
+    return await self.get(f'{self.host}{NEXT_ALARM_ENDPOINT}')
 
   async def fetch_missed_alarms(self) -> list[dict[str, Any]]:
     """

@@ -363,31 +363,6 @@ async def test_next_alarm(hass: HomeAssistant) -> None:
   assert right.state == 'unknown'
 
 
-async def test_next_alarm_unavailable_on_older_server(
-  hass: HomeAssistant,
-  fake_pod: FakePod,
-) -> None:
-  """A server without the next alarm route still sets up."""
-  del fake_pod.rest[NEXT_ALARM]
-  entry = MockConfigEntry(
-    domain=DOMAIN, data={'host': fake_pod.url}, version=0, minor_version=1
-  )
-  entry.add_to_hass(hass)
-  assert await hass.config_entries.async_setup(entry.entry_id)
-  await hass.async_block_till_done()
-  await fake_pod.wait_connected()
-
-  sensor = hass.states.get('sensor.pod_4_left_side_next_alarm')
-  assert isinstance(sensor, State)
-  assert sensor.state == 'unavailable'
-  climate = hass.states.get('climate.pod_4_left_side_temperature')
-  assert isinstance(climate, State)
-  assert climate.state != 'unavailable'
-
-  await hass.config_entries.async_unload(entry.entry_id)
-  await hass.async_block_till_done()
-
-
 @pytest.mark.parametrize(
   ('channel', 'payload', 'fetches'),
   [

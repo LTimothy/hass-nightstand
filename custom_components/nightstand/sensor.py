@@ -27,7 +27,6 @@ from homeassistant.util import dt as dt_util
 
 from . import FreeSleepCoordinator
 from .constants import DOMAIN
-from .coordinator import PodState
 from .pod import Pod, Side
 
 
@@ -43,7 +42,6 @@ class FreeSleepSensorDescription(SensorEntityDescription):
   get_attributes: Callable[[dict[str, Any]], dict[str, Any] | None] | None = (
     None
   )
-  is_available: Callable[[PodState], bool] | None = None
 
 
 POD_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
@@ -145,7 +143,6 @@ POD_SIDE_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
       if data['next_alarm']
       else None
     ),
-    is_available=lambda data: data['next_alarm'] is not None,
   ),
   FreeSleepSensorDescription(
     name='Missed alarm',
@@ -290,14 +287,6 @@ class FreeSleepSideSensor(
     :return: A dictionary containing device information.
     """
     return self.side.device_info
-
-  @property
-  def available(self) -> bool:
-    """Return whether the server provides this sensor's data."""
-    is_available = self.entity_description.is_available
-    return super().available and (
-      is_available is None or is_available(self.coordinator.data)
-    )
 
   @property
   def extra_state_attributes(self) -> dict[str, Any] | None:
