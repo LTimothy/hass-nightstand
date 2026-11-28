@@ -215,6 +215,7 @@ class FreeSleepSideSensor(
       ):
         return None
 
-      return self.entity_description.get_value(data)
+      # The server sends 0 for a night with no reading.
+      return self.entity_description.get_value(data) or None
 
     return None

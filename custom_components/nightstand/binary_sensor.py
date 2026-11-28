@@ -228,6 +228,9 @@ class FreeSleepSideBinarySensor(
 
     :return: True if the sensor is on, False otherwise.
     """
+    # Presence is stale while Biometrics is off.
+    if not self.coordinator.data['services']['biometrics']['enabled']:
+      return None
     if self.entity_description.get_value:
       data = self.side.get_side_data(self.coordinator.data)
       return self.entity_description.get_value(data)

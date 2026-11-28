@@ -157,3 +157,21 @@ async def test_binary_sensor_water_level_string(
 
   assert isinstance(binary_sensor, State)
   assert binary_sensor.state == state
+
+
+async def test_presence_unknown_without_biometrics(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+) -> None:
+  """Presence reports unknown while Biometrics is off in Nightstand."""
+  _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  new_data = deepcopy(coordinator.data)
+  new_data['presence']['left']['present'] = True
+  new_data['services']['biometrics']['enabled'] = False
+
+  coordinator.async_set_updated_data(new_data)
+  await hass.async_block_till_done()
+
+  sensor = hass.states.get('binary_sensor.pod_4_left_presence')
+  assert isinstance(sensor, State)
+  assert sensor.state == 'unknown'

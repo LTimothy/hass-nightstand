@@ -110,3 +110,21 @@ async def test_vitals_sensors_available_when_present(
     assert sensor.state == expected, (
       f'{entity_id} should be {expected} when present'
     )
+
+
+async def test_vitals_sensors_unknown_when_zero(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+) -> None:
+  """A vitals value of 0 means no reading, so the sensor reports unknown."""
+  _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  new_data = deepcopy(coordinator.data)
+  new_data['presence']['left']['present'] = True
+  new_data['vitals']['left'] = {'avgHeartRate': 0, 'avgBreathingRate': 0}
+
+  coordinator.async_set_updated_data(new_data)
+  await hass.async_block_till_done()
+
+  sensor = hass.states.get('sensor.pod_4_left_heart_rate')
+  assert isinstance(sensor, State)
+  assert sensor.state == 'unknown'
