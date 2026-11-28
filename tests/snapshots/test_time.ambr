@@ -4,11 +4,29 @@
     dict({
       'device_class': None,
       'disabled_by': None,
+      'entity_category': None,
+      'entity_id': 'time.pod_4_left_side_one_time_alarm_time',
+      'original_name': 'One-time alarm time',
+      'translation_key': 'one_off_alarm_time',
+      'unique_id': 'test_left_one_off_alarm_time',
+    }),
+    dict({
+      'device_class': None,
+      'disabled_by': None,
       'entity_category': <EntityCategory.CONFIG: 'config'>,
       'entity_id': 'time.pod_4_prime_daily_time',
       'original_name': 'Prime daily time',
       'translation_key': 'prime_daily_time',
       'unique_id': 'test_prime_daily_time',
+    }),
+    dict({
+      'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
+      'entity_id': 'time.pod_4_right_side_one_time_alarm_time',
+      'original_name': 'One-time alarm time',
+      'translation_key': 'one_off_alarm_time',
+      'unique_id': 'test_right_one_off_alarm_time',
     }),
   ])
 # ---

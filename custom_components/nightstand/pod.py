@@ -1,6 +1,6 @@
 """Classes to represent a Free Sleep Pod device and its sides."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta, tzinfo
 from typing import Any
 
 from aiohttp import ClientResponseError
@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from .constants import DOMAIN, PodSide
 from .coordinator import FreeSleepCoordinator, PodState
-from .utils import is_schedule_paused, tonight_only_end
+from .utils import is_schedule_paused, next_occurrence, tonight_only_end
 
 
 class Pod:
@@ -179,6 +179,13 @@ class Side:
       'via_device_id': self.pod.device_id,
     }
 
+  @property
+  def zone(self) -> tzinfo | None:
+    """Return the Pod's time zone."""
+    return dt_util.get_time_zone(
+      self.coordinator.data['settings'].get('timeZone') or 'UTC'
+    )
+
   def get_side_data(self, data: PodState) -> dict[str, Any]:
     """
     Get the data for this side of the Free Sleep Pod device.
@@ -262,10 +269,7 @@ class Side:
     """
     expires_at = ''
     if paused:
-      zone = dt_util.get_time_zone(
-        self.coordinator.data['settings'].get('timeZone') or 'UTC'
-      )
-      now = datetime.now(zone)
+      now = datetime.now(self.zone)
       sleeps = await self.pod.api.fetch_sleeps(
         self.type, now, now + timedelta(days=1)
       )
@@ -307,23 +311,45 @@ class Side:
     )
     self.coordinator.async_set_updated_data(data)
 
-  async def set_one_off_alarm(self, fire_at: datetime | None) -> None:
-    """
-    Set this side's one-time alarm, or clear it.
+  def one_off_alarm_at(self) -> datetime | None:
+    """Return the stored fire time of this side's one-time alarm, if any."""
+    alarm = self.coordinator.data['settings'][self.type].get('oneOffAlarm', {})
+    return dt_util.parse_datetime(alarm.get('fireAt') or '')
 
-    :param fire_at: When the alarm rings, or None to clear it.
+  async def set_one_off_alarm(self, enabled: bool) -> None:
+    """
+    Turn this side's one-time alarm on at its stored time of day, or off.
+
+    :param enabled: True to ring at the stored time, or at the next occurrence
+      of its time of day once it has passed.
     """
     alarm: dict[str, Any] = {'enabled': False}
-    if fire_at is not None:
-      if fire_at <= dt_util.utcnow():
-        raise HomeAssistantError('Pick a time in the future.')  # noqa: TRY003
-      zone = dt_util.get_time_zone(
-        self.coordinator.data['settings'].get('timeZone') or 'UTC'
+    if enabled:
+      at = self.one_off_alarm_at()
+      if at is None:
+        raise HomeAssistantError('Set One-time alarm time first.')  # noqa: TRY003
+      fire_at = (
+        at.isoformat(timespec='seconds')
+        if at > dt_util.utcnow()
+        else self._next_fire_at(at.astimezone(self.zone).time())
       )
-      alarm = {
-        'enabled': True,
-        'fireAt': fire_at.astimezone(zone).isoformat(timespec='seconds'),
-      }
+      alarm = {'enabled': True, 'fireAt': fire_at}
+    await self._update_one_off_alarm(alarm)
+
+  async def set_one_off_alarm_time(self, at: time) -> None:
+    """
+    Set the time of day this side's one-time alarm rings, leaving it on or off.
+
+    :param at: The time of day in the Pod's time zone.
+    """
+    await self._update_one_off_alarm({'fireAt': self._next_fire_at(at)})
+
+  def _next_fire_at(self, at: time) -> str:
+    return next_occurrence(at, datetime.now(self.zone)).isoformat(
+      timespec='seconds'
+    )
+
+  async def _update_one_off_alarm(self, alarm: dict[str, Any]) -> None:
     await self.pod.api.update_settings({self.type: {'oneOffAlarm': alarm}})
 
     data = self.coordinator.data

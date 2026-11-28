@@ -37,7 +37,7 @@ One device for the Pod and one for each side of the bed.
 - Each side: temperature and power, away mode, pause schedule, presence,
   bed temperature, heart rate, breathing rate, sleep score, Got into bed and Got out of bed (off by default), the
   next alarm scheduled, Missed alarm, Alarm ringing, Stop alarm and Snooze alarm
-  buttons, One-time alarm and a Clear one-time alarm button, and events for
+  buttons, One-time alarm and One-time alarm time, and events for
   taps and, with a Pod 5 cover or hub, cover buttons
 - Pod: priming, water level, room temperature, LED brightness, daily priming
   and its time, restart before priming, Prime now, Restart, and Software
@@ -67,8 +67,9 @@ Snooze alarm stops a ringing alarm and rings it again after the snooze time
 set for that side's Snooze alarm tap in Nightstand, or 5 minutes if no tap is
 set to snooze. Stop alarm also cancels a snoozed alarm.
 
-One-time alarm sets that side's one-time alarm, and Clear one-time alarm
-removes it. It uses the vibration strength, pattern and length last saved in
+One-time alarm turns that side's one-time alarm on or off, and One-time
+alarm time sets when it rings, in the Pod's time zone. Turning it on sets it
+for the next time the clock reads that time. It uses the vibration strength, pattern and length last saved in
 Nightstand, and needs One-time alarm turned on under Features.
 
 Missed alarm is on while that side has an alarm that was due but did not

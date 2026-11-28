@@ -1,6 +1,6 @@
 """Tests for the `utils` module."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -8,6 +8,7 @@ import pytest
 from custom_components.nightstand.utils import (
   is_schedule_paused,
   latest_release,
+  next_occurrence,
   tonight_only_end,
 )
 
@@ -132,3 +133,18 @@ def test_latest_release(
 ) -> None:
   """The newest release on a channel or a more stable one."""
   assert latest_release(releases, channel) == expected
+
+
+@pytest.mark.parametrize(
+  ('at', 'expected'),
+  [
+    (time(7, 30), datetime(2026, 11, 28, 7, 30, tzinfo=BERLIN)),
+    (time(6, 0), datetime(2026, 11, 29, 6, 0, tzinfo=BERLIN)),
+    (time(6, 15), datetime(2026, 11, 29, 6, 15, tzinfo=BERLIN)),
+  ],
+  ids=['later_today', 'earlier_tomorrow', 'now_tomorrow'],
+)
+def test_next_occurrence(at: time, expected: datetime) -> None:
+  """A time still ahead is today, otherwise tomorrow."""
+  now = datetime(2026, 11, 28, 6, 15, tzinfo=BERLIN)
+  assert next_occurrence(at, now) == expected

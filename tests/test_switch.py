@@ -258,3 +258,214 @@ async def test_restart_before_priming_needs_prime_daily(
   state = hass.states.get(entity_id)
   assert isinstance(state, State)
   assert state.state == 'unavailable'
+
+
+ONE_OFF = 'switch.pod_4_left_side_one_time_alarm'
+ONE_OFF_TIME = 'time.pod_4_left_side_one_time_alarm_time'
+BERLIN = dt_util.get_time_zone('Europe/Berlin')
+
+
+async def set_one_off(
+  hass: HomeAssistant, entry: MockConfigEntry, *, enabled: bool, fire_at: str
+) -> None:
+  """Store a one-time alarm on the left side."""
+  _pod, coordinator = hass.data[DOMAIN][entry.entry_id]
+  data = deepcopy(coordinator.data)
+  data['settings']['left']['oneOffAlarm'].update(
+    {'enabled': enabled, 'fireAt': fire_at}
+  )
+  coordinator.async_set_updated_data(data)
+  await hass.async_block_till_done()
+
+
+def state_of(hass: HomeAssistant, entity_id: str) -> State:
+  """Return an entity's state."""
+  state = hass.states.get(entity_id)
+  assert isinstance(state, State)
+  return state
+
+
+@pytest.mark.parametrize(
+  ('enabled', 'hours', 'expected'),
+  [(True, 8, 'on'), (False, 8, 'off'), (True, -1, 'off'), (True, None, 'off')],
+)
+async def test_one_time_alarm_on_only_when_ahead(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  enabled: bool,
+  hours: int | None,
+  expected: str,
+) -> None:
+  """One-time alarm is on only while enabled with a time still ahead."""
+  fire_at = (
+    ''
+    if hours is None
+    else (datetime.now(UTC) + timedelta(hours=hours)).isoformat()
+  )
+  await set_one_off(hass, integration, enabled=enabled, fire_at=fire_at)
+
+  assert state_of(hass, ONE_OFF).state == expected
+  assert state_of(hass, ONE_OFF).attributes['icon'] == 'mdi:alarm-plus'
+
+
+async def test_one_time_alarm_time_shows_stored_time_of_day(
+  hass: HomeAssistant, integration: MockConfigEntry
+) -> None:
+  """The time shows the stored fireAt in the Pod's zone, even when off."""
+  assert state_of(hass, ONE_OFF_TIME).state == 'unknown'
+
+  await set_one_off(
+    hass, integration, enabled=False, fire_at='2026-11-20T06:30:00Z'
+  )
+
+  assert state_of(hass, ONE_OFF_TIME).state == '07:30:00'
+
+
+async def test_one_time_alarm_on_needs_a_time(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,  # noqa: ARG001
+  url: Url,
+  assert_post: AssertPost,
+) -> None:
+  """Turning it on with no stored time is refused without a request."""
+  with pytest.raises(HomeAssistantError, match='Set One-time alarm time first'):
+    await hass.services.async_call(
+      'switch', 'turn_on', {'entity_id': ONE_OFF}, blocking=True
+    )
+  assert_post(url('/api/settings'), requests=0)
+
+
+async def test_one_time_alarm_set_time_posts_next_occurrence(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,  # noqa: ARG001
+  http: AiohttpClientMocker,
+  url: Url,
+  assert_post: AssertPost,
+) -> None:
+  """Setting the time stores its next occurrence and leaves enabled alone."""
+  ahead = (datetime.now(BERLIN) + timedelta(hours=1)).replace(
+    second=0, microsecond=0
+  )
+  http.post(url('/api/settings'), status=204)
+
+  await hass.services.async_call(
+    'time',
+    'set_value',
+    {'entity_id': ONE_OFF_TIME, 'time': ahead.time()},
+    blocking=True,
+  )
+
+  assert_post(
+    url('/api/settings'),
+    {'left': {'oneOffAlarm': {'fireAt': ahead.isoformat(timespec='seconds')}}},
+  )
+  assert state_of(hass, ONE_OFF_TIME).state == ahead.time().isoformat()
+  assert state_of(hass, ONE_OFF).state == 'off'
+
+
+async def test_one_time_alarm_turn_on_rolls_time_forward(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  http: AiohttpClientMocker,
+  url: Url,
+  assert_post: AssertPost,
+) -> None:
+  """Turning it on enables the next occurrence of the stored time of day."""
+  past = (datetime.now(BERLIN) - timedelta(days=3, hours=1)).replace(
+    second=0, microsecond=0
+  )
+  await set_one_off(hass, integration, enabled=False, fire_at=past.isoformat())
+  http.post(url('/api/settings'), status=204)
+
+  await hass.services.async_call(
+    'switch', 'turn_on', {'entity_id': ONE_OFF}, blocking=True
+  )
+
+  expected = past + timedelta(days=4)
+  assert_post(
+    url('/api/settings'),
+    {
+      'left': {
+        'oneOffAlarm': {
+          'enabled': True,
+          'fireAt': expected.isoformat(timespec='seconds'),
+        }
+      }
+    },
+  )
+  assert state_of(hass, ONE_OFF).state == 'on'
+
+
+async def test_one_time_alarm_turn_on_keeps_a_time_still_ahead(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  http: AiohttpClientMocker,
+  url: Url,
+  assert_post: AssertPost,
+) -> None:
+  """An alarm set days ahead in the app keeps its date when turned on."""
+  ahead = (datetime.now(BERLIN) + timedelta(days=3)).replace(
+    second=0, microsecond=0
+  )
+  await set_one_off(hass, integration, enabled=False, fire_at=ahead.isoformat())
+  http.post(url('/api/settings'), status=204)
+
+  await hass.services.async_call(
+    'switch', 'turn_on', {'entity_id': ONE_OFF}, blocking=True
+  )
+
+  assert_post(
+    url('/api/settings'),
+    {
+      'left': {
+        'oneOffAlarm': {
+          'enabled': True,
+          'fireAt': ahead.isoformat(timespec='seconds'),
+        }
+      }
+    },
+  )
+
+
+async def test_one_time_alarm_turn_off_posts_disabled(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  http: AiohttpClientMocker,
+  url: Url,
+  assert_post: AssertPost,
+) -> None:
+  """Turning it off disables the alarm and keeps its time."""
+  at = (datetime.now(UTC) + timedelta(hours=8)).isoformat()
+  await set_one_off(hass, integration, enabled=True, fire_at=at)
+  http.post(url('/api/settings'), status=204)
+
+  await hass.services.async_call(
+    'switch', 'turn_off', {'entity_id': ONE_OFF}, blocking=True
+  )
+
+  assert_post(
+    url('/api/settings'), {'left': {'oneOffAlarm': {'enabled': False}}}
+  )
+  assert state_of(hass, ONE_OFF).state == 'off'
+  assert state_of(hass, ONE_OFF_TIME).state != 'unknown'
+
+
+async def test_one_time_alarm_unavailable_with_feature_off(
+  hass: HomeAssistant, integration: MockConfigEntry
+) -> None:
+  """The switch and its time follow the One-time alarm feature."""
+  _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  data = deepcopy(coordinator.data)
+  data['settings']['features']['oneOffAlarms'] = False
+  coordinator.async_set_updated_data(data)
+  await hass.async_block_till_done()
+
+  for entity_id in (ONE_OFF, ONE_OFF_TIME):
+    assert state_of(hass, entity_id).state == 'unavailable'
+
+
+@pytest.mark.usefixtures('integration')
+async def test_one_time_alarm_old_entities_removed(hass: HomeAssistant) -> None:
+  """The datetime and its clear button are gone."""
+  assert hass.states.get('datetime.pod_4_left_side_one_time_alarm') is None
+  assert hass.states.get('button.pod_4_left_side_clear_one_time_alarm') is None

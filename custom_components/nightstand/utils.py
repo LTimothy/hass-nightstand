@@ -1,7 +1,7 @@
 """Utility functions used in the Free Sleep integration."""
 
 from collections.abc import Iterable, Mapping
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from typing import Any
 
 from awesomeversion import AwesomeVersion, AwesomeVersionStrategy
@@ -32,6 +32,20 @@ def tonight_only_end(power_offs: Iterable[datetime], now: datetime) -> datetime:
   return noon if now.hour < 6 else noon + timedelta(days=1)
 
 
+def next_occurrence(at: time, now: datetime) -> datetime:
+  """
+  Return the next time the clock reads `at`: today if still ahead, otherwise
+  tomorrow.
+
+  :param at: The time of day.
+  :param now: The current time in the Pod's time zone.
+  """
+  today = now.replace(
+    hour=at.hour, minute=at.minute, second=at.second, microsecond=0
+  )
+  return today if today > now else today + timedelta(days=1)
+
+
 def is_schedule_paused(pause: dict[str, Any] | None, now: datetime) -> bool:
   """
   Return whether a side's schedule is paused, by the server's rule: while
@@ -46,6 +60,20 @@ def is_schedule_paused(pause: dict[str, Any] | None, now: datetime) -> bool:
     return True
   end = dt_util.parse_datetime(pause['expiresAt'])
   return end is not None and now < end
+
+
+def is_one_off_alarm_set(alarm: dict[str, Any] | None, now: datetime) -> bool:
+  """
+  Return whether a side's one-time alarm will ring: enabled, with a fire
+  time still ahead.
+
+  :param alarm: The side's `oneOffAlarm`, if any.
+  :param now: The current time.
+  """
+  if not alarm or not alarm.get('enabled'):
+    return False
+  at = dt_util.parse_datetime(alarm.get('fireAt') or '')
+  return at is not None and at > now
 
 
 def is_presence_fresh(presence: dict[str, Any], now: datetime) -> bool:

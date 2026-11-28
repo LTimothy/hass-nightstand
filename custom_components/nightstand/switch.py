@@ -27,7 +27,7 @@ from homeassistant.util import dt as dt_util
 from . import FreeSleepCoordinator
 from .constants import DOMAIN
 from .pod import Pod, Side
-from .utils import is_schedule_paused
+from .utils import is_one_off_alarm_set, is_schedule_paused, one_off_alarms_on
 
 
 class SetValueFunction(Protocol):
@@ -128,6 +128,18 @@ POD_SIDE_SWITCHES: tuple[FreeSleepSideSwitchDescription, ...] = (
       dt_util.utcnow(),
     ),
     set_value=lambda pod, side, value: side.set_schedule_pause(value),  # noqa: ARG005
+  ),
+  FreeSleepSideSwitchDescription(
+    name='One-time alarm',
+    key='one_off_alarm',
+    translation_key='one_off_alarm',
+    device_class=SwitchDeviceClass.SWITCH,
+    icon='mdi:alarm-plus',
+    get_value=lambda data: is_one_off_alarm_set(
+      data['settings'].get('oneOffAlarm'), dt_util.utcnow()
+    ),
+    set_value=lambda pod, side, value: side.set_one_off_alarm(value),  # noqa: ARG005
+    is_available=one_off_alarms_on,
   ),
 )
 
@@ -280,6 +292,14 @@ class FreeSleepSideSwitch(
     :return: A dictionary containing device information.
     """
     return self.side.device_info
+
+  @property
+  def available(self) -> bool:
+    """Return whether the feature behind this switch is on."""
+    is_available = self.entity_description.is_available
+    return super().available and (
+      is_available is None or is_available(self.coordinator.data)
+    )
 
   @property
   def is_on(self) -> bool:

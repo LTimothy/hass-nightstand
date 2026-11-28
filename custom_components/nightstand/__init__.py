@@ -24,7 +24,6 @@ PLATFORMS: list[Platform] = [
   Platform.BINARY_SENSOR,
   Platform.BUTTON,
   Platform.CLIMATE,
-  Platform.DATETIME,
   Platform.EVENT,
   Platform.NUMBER,
   Platform.SENSOR,

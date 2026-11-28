@@ -21,7 +21,9 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .constants import DOMAIN
-from .pod import Pod
+from .coordinator import FreeSleepCoordinator
+from .pod import Pod, Side
+from .utils import one_off_alarms_on
 
 
 @dataclass(frozen=True)
@@ -64,6 +66,7 @@ async def async_setup_entry(
   ]
 
   async_add_entities(side_switches)
+  async_add_entities(OneOffAlarmTime(coordinator, side) for side in pod.sides)
 
 
 class FreeSleepTime(CoordinatorEntity, TimeEntity):
@@ -129,3 +132,39 @@ class FreeSleepTime(CoordinatorEntity, TimeEntity):
     if self.entity_description.set_value:
       time_string = value.strftime('%H:%M')
       await self.entity_description.set_value(self.pod, time_string)
+
+
+class OneOffAlarmTime(CoordinatorEntity[FreeSleepCoordinator], TimeEntity):
+  """The time of day a side's one-time alarm rings."""
+
+  _attr_has_entity_name = True
+  _attr_name = 'One-time alarm time'
+  _attr_translation_key = 'one_off_alarm_time'
+  _attr_icon = 'mdi:alarm'
+
+  def __init__(self, coordinator: FreeSleepCoordinator, side: Side) -> None:
+    """Initialize the one-time alarm time of a side."""
+    super().__init__(coordinator)
+
+    self.side = side
+    self._attr_unique_id = f'{side.id}_one_off_alarm_time'
+
+  @property
+  def device_info(self) -> dict:
+    """Return device information for the side this time belongs to."""
+    return self.side.device_info
+
+  @property
+  def available(self) -> bool:
+    """Return whether the One-time alarm feature is on."""
+    return super().available and one_off_alarms_on(self.coordinator.data)
+
+  @property
+  def native_value(self) -> time | None:
+    """Return the stored time of day in the Pod's time zone, if any."""
+    at = self.side.one_off_alarm_at()
+    return None if at is None else at.astimezone(self.side.zone).time()
+
+  async def async_set_value(self, value: time) -> None:
+    """Set the time of day the alarm rings."""
+    await self.side.set_one_off_alarm_time(value)
