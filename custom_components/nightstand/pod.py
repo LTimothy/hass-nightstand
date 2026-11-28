@@ -171,12 +171,18 @@ class Side:
 
     :return: A dictionary containing device information.
     """
+    # Older Home Assistant versions link devices by identifier only.
+    via = (
+      {'via_device_id': self.pod.device_id}
+      if 'via_device_id' in dr.DeviceInfo.__annotations__
+      else {'via_device': (DOMAIN, self.pod.id)}
+    )
     return {
       'identifiers': {(DOMAIN, self.id)},
       'name': self.name,
       'manufacturer': self.pod.manufacturer,
       'model': self.pod.model,
-      'via_device_id': self.pod.device_id,
+      **via,
     }
 
   @property
