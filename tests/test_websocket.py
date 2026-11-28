@@ -66,7 +66,7 @@ async def test_status_frame_updates_climate(
   )
   await fake_pod.settle()
 
-  state = hass.states.get('climate.pod_4_left_side_temperature')
+  state = hass.states.get('climate.pod_4_left_side')
   assert state is not None
   assert state.attributes['temperature'] == 90
   assert fake_pod.gets.count(STATUS) == fetches
@@ -112,7 +112,7 @@ async def test_status_failure_while_connected_marks_unavailable(
 
   await tick(hass, fake_pod, 31)
 
-  state = hass.states.get('climate.pod_4_left_side_temperature')
+  state = hass.states.get('climate.pod_4_left_side')
   assert state is not None
   assert state.state == 'unavailable'
 
@@ -150,7 +150,7 @@ async def test_reconnect_fetches_fresh_status(
   fake_pod.rest[STATUS]['left']['isOn'] = False
   await fake_pod.wait_connected(2)
 
-  state = hass.states.get('climate.pod_4_left_side_temperature')
+  state = hass.states.get('climate.pod_4_left_side')
   assert state is not None
   assert state.state == 'off'
   # One fetch when the socket closes, one after the new hello.
@@ -178,7 +178,7 @@ async def test_poll_fallback_while_socket_down(
   await hass.config_entries.async_setup(entry.entry_id)
   await hass.async_block_till_done()
 
-  state = hass.states.get('climate.pod_4_left_side_temperature')
+  state = hass.states.get('climate.pod_4_left_side')
   assert state is not None
   assert state.state != 'unavailable'
   # Let the refresh after the refused socket finish, so a tick does not time
@@ -378,7 +378,7 @@ async def test_failed_refresh_after_hello_retries(
   fake_pod.rest[SETTINGS] = settings
 
   def left_state() -> str | None:
-    state = hass.states.get('climate.pod_4_left_side_temperature')
+    state = hass.states.get('climate.pod_4_left_side')
     return state.state if state else None
 
   await until(lambda: left_state() == 'off' and 'is back' in caplog.text)

@@ -37,7 +37,7 @@ from .pod import Pod, Side
 class FreeSleepClimateDescription(ClimateEntityDescription):
   """A class that describes a Free Sleep Pod climate entity."""
 
-  name: str
+  name: str | None
 
   get_current_temperature: Callable[[dict[str, Any]], float] | None = None
   get_target_temperature: Callable[[dict[str, Any]], float] | None = None
@@ -45,9 +45,8 @@ class FreeSleepClimateDescription(ClimateEntityDescription):
 
 POD_SIDE_CLIMATES: tuple[FreeSleepClimateDescription, ...] = (
   FreeSleepClimateDescription(
-    name='Temperature',
+    name=None,
     key='temperature',
-    translation_key='temperature',
     icon='mdi:water-thermometer',
     get_current_temperature=lambda data: data['status']['currentTemperatureF'],
     get_target_temperature=lambda data: data['status']['targetTemperatureF'],

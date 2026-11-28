@@ -28,7 +28,7 @@ async def test_setup_polls_once_after_hello(
       'climate',
       'set_temperature',
       {'temperature': 90},
-      'climate.pod_4_left_side_temperature',
+      'climate.pod_4_left_side',
       'temperature',
       90,
     ),
@@ -44,7 +44,7 @@ async def test_setup_polls_once_after_hello(
       'time',
       'set_value',
       {'time': '06:30'},
-      'time.pod_4_prime_time',
+      'time.pod_4_prime_daily_time',
       None,
       '06:30:00',
     ),
@@ -84,7 +84,7 @@ async def test_next_poll_corrects_write(
 ) -> None:
   """The next poll replaces the optimistic value with the Pod's."""
   hass.config.units = US_CUSTOMARY_SYSTEM
-  entity_id = 'climate.pod_4_left_side_temperature'
+  entity_id = 'climate.pod_4_left_side'
   stored = fake_pod.rest[STATUS]['left']['targetTemperatureF']
 
   await hass.services.async_call(

@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant, State
-from homeassistant.helpers import entity_registry
+from homeassistant.helpers import entity_registry, translation
 from pytest_homeassistant.common import MockConfigEntry
 from syrupy import SnapshotAssertion
 
@@ -197,6 +197,7 @@ async def test_alarm_ringing(
     'Pod 4 left side Alarm ringing'
   )
   assert sensor.attributes.get('device_class') is None
+  assert sensor.attributes.get('icon') == 'mdi:bell-ring'
 
   _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
   new_data = deepcopy(coordinator.data)
@@ -257,3 +258,14 @@ async def test_presence_unknown_when_stream_stopped(
   sensor = hass.states.get('binary_sensor.pod_4_left_side_presence')
   assert isinstance(sensor, State)
   assert sensor.state == 'unknown'
+
+
+async def test_presence_states_translated(hass: HomeAssistant) -> None:
+  """Presence reads In bed and Empty."""
+  translations = await translation.async_get_translations(
+    hass, 'en', 'entity', [DOMAIN]
+  )
+  key = f'component.{DOMAIN}.entity.binary_sensor.presence.state'
+
+  assert translations[f'{key}.on'] == 'In bed'
+  assert translations[f'{key}.off'] == 'Empty'

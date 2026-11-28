@@ -35,7 +35,7 @@ class FreeSleepTimeDescription(TimeEntityDescription):
 
 POD_TIMES: tuple[FreeSleepTimeDescription, ...] = (
   FreeSleepTimeDescription(
-    name='Prime time',
+    name='Prime daily time',
     entity_category=EntityCategory.CONFIG,
     key='prime_daily_time',
     translation_key='prime_daily_time',

@@ -62,7 +62,7 @@ async def test_climate_power_sends_only_power(
 ) -> None:
   """Power writes carry no temperature, so they are not a change by hand."""
   http.post(url(DEVICE_STATUS_ENDPOINT), json={}, status=204)
-  entity = {ATTR_ENTITY_ID: 'climate.pod_4_left_side_temperature'}
+  entity = {ATTR_ENTITY_ID: 'climate.pod_4_left_side'}
 
   await hass.services.async_call(
     CLIMATE_DOMAIN, SERVICE_TURN_ON, entity, blocking=True

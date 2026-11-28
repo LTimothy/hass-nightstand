@@ -94,7 +94,7 @@ POD_SIDE_BINARY_SENSORS: tuple[FreeSleepSideBinarySensorDescription, ...] = (
     name='Alarm ringing',
     key='alarm_ringing',
     translation_key='alarm_ringing',
-    icon='mdi:alarm',
+    icon='mdi:bell-ring',
     get_value=lambda data: data['status']['isAlarmVibrating'],
   ),
 )

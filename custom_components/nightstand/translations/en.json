@@ -25,6 +25,14 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "presence": {
+        "state": {
+          "off": "Empty",
+          "on": "In bed"
+        }
+      }
+    },
     "event": {
       "cover_buttons": {
         "state_attributes": {
