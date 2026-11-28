@@ -14,6 +14,7 @@ from aiohttp import ClientResponse, ClientResponseError, ClientSession
 from yarl import URL
 
 from .constants import (
+  ALARM_SNOOZE_ENDPOINT,
   DEVICE_STATUS_ENDPOINT,
   EVENTS_ENDPOINT,
   HELLO_TIMEOUT_S,
@@ -127,7 +128,7 @@ class FreeSleepAPI:
           response.raise_for_status()
         except ClientResponseError as error:
           # The server says why it refused, for example an away side.
-          if response.status == 400:
+          if response.status in (400, 409):
             error.message = await self.error_message(response) or error.message
           raise
         return await self.parse_response(response)
@@ -331,6 +332,14 @@ class FreeSleepAPI:
     )
 
     await self.post(url, json_data)
+
+  async def snooze_alarm(self, side: PodSide) -> None:
+    """
+    Snooze the ringing alarm on a side.
+
+    :param side: The side of the pod ("left" or "right").
+    """
+    await self.post(f'{self.host}{ALARM_SNOOZE_ENDPOINT}', {'side': side})
 
   async def run_jobs(self, jobs: list[str]) -> None:
     """

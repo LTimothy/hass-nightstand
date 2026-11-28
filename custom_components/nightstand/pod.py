@@ -233,6 +233,19 @@ class Side:
     await self.pod.api.update_device_status(
       {self.type: {'isAlarmVibrating': False}}
     )
+    # Not async_request_refresh, which waits out the cooldown of a recent poll.
+    await self.coordinator.async_refresh()
+
+  async def snooze_alarm(self) -> None:
+    """Snooze the ringing alarm on this side."""
+    try:
+      await self.pod.api.snooze_alarm(self.type)
+    except ClientResponseError as error:
+      # 409 means no alarm is ringing on this side.
+      if error.status == 409:
+        raise HomeAssistantError(error.message) from error
+      raise
+    await self.coordinator.async_refresh()
 
   async def set_schedule_pause(self, paused: bool) -> None:
     """

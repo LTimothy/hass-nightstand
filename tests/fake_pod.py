@@ -30,9 +30,11 @@ class FakePod:
     self.posts: list[tuple[str, Any]] = []
     self.hello: dict[str, Any] | None = dict(DEFAULT_HELLO)
     self.refuse_ws = False
+    self.ringing: set[str] = set()
     self.app = web.Application()
     self.app.router.add_get('/ws/events', self._events)
     self.app.router.add_get('/{tail:.*}', self._get)
+    self.app.router.add_post('/api/alarm/snooze', self._snooze)
     self.app.router.add_post('/{tail:.*}', self._post)
     self.app.on_shutdown.append(self._shutdown)
     self._sockets: list[web.WebSocketResponse] = []
@@ -51,6 +53,17 @@ class FakePod:
   async def _post(self, request: web.Request) -> web.StreamResponse:
     self.posts.append((request.path, await request.json()))
     return web.Response(status=204)
+
+  async def _snooze(self, request: web.Request) -> web.StreamResponse:
+    body = await request.json()
+    self.posts.append((request.path, body))
+    if not isinstance(body, dict) or set(body) != {'side'}:
+      return web.json_response({'error': 'Invalid request data'}, status=400)
+    if body['side'] not in self.ringing:
+      return web.json_response(
+        {'error': 'No alarm is ringing on this side'}, status=409
+      )
+    return web.json_response({'snoozedUntil': '2026-11-27T15:05:00.000Z'})
 
   async def _events(self, request: web.Request) -> web.StreamResponse:
     if self.refuse_ws:

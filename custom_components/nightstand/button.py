@@ -82,6 +82,13 @@ SIDE_BUTTONS: tuple[FreeSleepSideButtonDescription, ...] = (
     handle=lambda side: side.stop_alarm(),
   ),
   FreeSleepSideButtonDescription(
+    name='Snooze alarm',
+    key='snooze_alarm',
+    translation_key='snooze_alarm',
+    icon='mdi:alarm-snooze',
+    handle=lambda side: side.snooze_alarm(),
+  ),
+  FreeSleepSideButtonDescription(
     name='Clear one-time alarm',
     key='clear_one_off_alarm',
     translation_key='clear_one_off_alarm',
