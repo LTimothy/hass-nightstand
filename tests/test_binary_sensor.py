@@ -1,7 +1,9 @@
 """Tests for the binary sensor platform."""
 
 from copy import deepcopy
+from typing import Any
 
+import pytest
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import entity_registry
 from pytest_homeassistant.common import MockConfigEntry
@@ -10,6 +12,15 @@ from syrupy import SnapshotAssertion
 from custom_components.nightstand.constants import (
   DOMAIN,
 )
+
+
+@pytest.fixture
+def mock_device_status(
+  mock_device_status: dict[str, Any], request: pytest.FixtureRequest
+) -> dict[str, Any]:
+  """Apply a test's indirect overrides to the mock device status."""
+  mock_device_status.update(getattr(request, 'param', {}))
+  return mock_device_status
 
 
 async def test_binary_sensor_platform(
@@ -79,7 +90,7 @@ async def test_binary_sensor_water_level(
 
   _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
   new_data = deepcopy(coordinator.data)
-  new_data['status']['waterLevel'] = False
+  new_data['status']['waterLevel'] = 'false'
 
   coordinator.async_set_updated_data(new_data)
   await hass.async_block_till_done()
@@ -129,3 +140,20 @@ async def test_binary_sensor_side_presence(
   assert isinstance(right_sensor, State)
   assert right_sensor.state == 'on'
   assert right_sensor.attributes.get('icon') == 'mdi:bed'
+
+
+@pytest.mark.parametrize(
+  ('mock_device_status', 'state'),
+  [({'waterLevel': 'true'}, 'off'), ({'waterLevel': 'false'}, 'on')],
+  indirect=['mock_device_status'],
+)
+async def test_binary_sensor_water_level_string(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,  # noqa: ARG001
+  state: str,
+) -> None:
+  """The server sends the water level as the string 'true' or 'false'."""
+  binary_sensor = hass.states.get('binary_sensor.pod_4_water_level')
+
+  assert isinstance(binary_sensor, State)
+  assert binary_sensor.state == state

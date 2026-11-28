@@ -55,7 +55,7 @@ POD_BINARY_SENSORS: tuple[FreeSleepBinarySensorDescription, ...] = (
     device_class=BinarySensorDeviceClass.PROBLEM,
     icon_on='mdi:water-remove',
     icon_off='mdi:water-check',
-    get_value=lambda data: not data['status']['waterLevel'],
+    get_value=lambda data: data['status']['waterLevel'] != 'true',
   ),
 )
 
