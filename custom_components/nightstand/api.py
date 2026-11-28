@@ -14,10 +14,8 @@ from aiohttp import ClientResponse, ClientSession
 
 from .constants import (
   DEVICE_STATUS_ENDPOINT,
-  EXECUTE_ENDPOINT,
   JOBS_ENDPOINT,
   PRESENCE_ENDPOINT,
-  SCHEDULES_ENDPOINT,
   SERVICES_ENDPOINT,
   SETTINGS_ENDPOINT,
   VITALS_SUMMARY_ENDPOINT,
@@ -185,19 +183,6 @@ class FreeSleepAPI:
 
     await self.post(url, json_data)
 
-  async def update_schedule(self, json_data: dict[str, Any]) -> None:
-    """
-    Update the sleep schedule on the Free Sleep device.
-
-    :param json_data: The JSON data representing the new schedule.
-    """
-    url = f'{self.host}{SCHEDULES_ENDPOINT}'
-    log.debug(
-      f'Updating schedule on device at "{url}" with data "{json_data}".'
-    )
-
-    await self.post(url, json_data)
-
   async def update_services(self, json_data: dict[str, Any]) -> None:
     """
     Update the services on the Free Sleep device.
@@ -210,19 +195,6 @@ class FreeSleepAPI:
     )
 
     await self.post(url, json_data)
-
-  async def execute(self, json_data: dict[str, Any]) -> dict[str, Any]:
-    """
-    Execute a command on the Free Sleep device.
-
-    :param json_data: The JSON data representing the command to execute.
-    """
-    url = f'{self.host}{EXECUTE_ENDPOINT}'
-    log.debug(
-      f'Executing command on device at "{url}" with data "{json_data}".'
-    )
-
-    return await self.post(url, json_data)
 
   async def run_jobs(self, jobs: list[str]) -> None:
     """

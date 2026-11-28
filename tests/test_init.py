@@ -9,31 +9,8 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from pytest_homeassistant.common import MockConfigEntry
 from syrupy import SnapshotAssertion
 
-from custom_components.nightstand import DOMAIN, async_setup, async_setup_entry
+from custom_components.nightstand import DOMAIN, async_setup_entry
 from tests.helpers import Url
-
-
-async def test_async_setup_register_services(
-  hass: HomeAssistant, snapshot: SnapshotAssertion
-) -> None:
-  """Test the `async_setup` function, registering services to Home Assistant."""
-  assert await async_setup(hass, {})
-
-  services = hass.services.async_services()
-  domain_services = services.get(DOMAIN)
-  assert domain_services
-
-  service_data = {
-    service_name: {
-      'name': service.job.name,
-      'schema': str(service.schema),
-      'supports_response': service.supports_response,
-      'type': service.job.job_type,
-    }
-    for service_name, service in domain_services.items()
-  }
-
-  assert service_data == snapshot
 
 
 async def test_async_setup_entry(
@@ -100,3 +77,11 @@ async def test_device_registry_snapshot(
   )
 
   assert devices == snapshot
+
+
+async def test_no_services_registered(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,  # noqa: ARG001
+) -> None:
+  """The integration registers no services of its own."""
+  assert hass.services.async_services().get(DOMAIN) is None

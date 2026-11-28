@@ -1,6 +1,6 @@
 """Classes to represent a Free Sleep Pod device and its sides."""
 
-from typing import Any, TypedDict, Unpack
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -11,7 +11,6 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from .api import FreeSleepAPI
 from .constants import DOMAIN, PodSide
 from .coordinator import PodState
-from .logger import log
 
 
 class Pod:
@@ -71,16 +70,6 @@ class Pod:
       'manufacturer': self.manufacturer,
       'model': self.model,
     }
-
-  async def execute_command(self, command: str, value: str) -> dict[str, Any]:
-    """
-    Execute a command on the Free Sleep Pod device.
-
-    :param command: The command to execute.
-    :param value: The value associated with the command.
-    """
-    json_data = {'command': command, 'arg': value}
-    return await self.api.execute(json_data)
 
   async def set_prime_daily(self, enabled: bool) -> None:
     """
@@ -254,28 +243,3 @@ class Side:
     data = self.coordinator.data
     data['settings'][self.type]['awayMode'] = enabled
     self.coordinator.async_set_updated_data(data)
-
-  class ScheduleOptions(TypedDict):
-    """
-    Typed dict representing the schedule options for a Free Sleep Pod side,
-    consisting of days of the week and the schedule dictionary.
-    """
-
-    days_of_week: list[str]
-    schedule: dict
-
-  async def set_schedule(self, **kwargs: Unpack[ScheduleOptions]) -> None:
-    """
-    Set the sleep schedule for this side of the Free Sleep Pod device.
-
-    :param kwargs: Keyword arguments passed to set_schedule.
-    """
-    days_of_week = kwargs.get('days_of_week')
-    schedule = kwargs.get('schedule')
-
-    json_data = {self.type: dict.fromkeys(days_of_week, schedule)}  # type: ignore[arg-type]
-
-    log.debug(
-      f'Setting schedule for side "{self.type}" with data "{json_data}".'
-    )
-    await self.pod.api.update_schedule(json_data)

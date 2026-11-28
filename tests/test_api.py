@@ -309,26 +309,6 @@ async def test_update_settings(
   assert_last_call(http, 'POST', url('/api/settings'), data=json_data)
 
 
-async def test_update_schedule(
-  api: FreeSleepAPI,
-  http: AiohttpClientMocker,
-  url: Url,
-) -> None:
-  """Test updating sleep schedule."""
-  json_data = {
-    'left': {
-      'alarm': {'alarmTemperature': 68},
-      'power': {'onTemperature': 72},
-      'temperatures': {'08:00': 65, '20:00': 70},
-    }
-  }
-
-  http.post(url('/api/schedules'), status=204)
-
-  await api.update_schedule(json_data)
-  assert_last_call(http, 'POST', url('/api/schedules'), data=json_data)
-
-
 async def test_update_services(
   api: FreeSleepAPI,
   http: AiohttpClientMocker,
@@ -343,23 +323,6 @@ async def test_update_services(
 
   await api.update_services(json_data)
   assert_last_call(http, 'POST', url('/api/services'), data=json_data)
-
-
-async def test_execute(
-  http: AiohttpClientMocker,
-  url: Url,
-  api: FreeSleepAPI,
-) -> None:
-  """Test executing a command on the device."""
-  json_data = {
-    'command': 'HELLO',
-  }
-
-  http.post(url('/api/execute'), json={'status': 'ok'})
-
-  result = await api.execute(json_data)
-  assert result == {'status': 'ok'}
-  assert_last_call(http, 'POST', url('/api/execute'), data=json_data)
 
 
 async def test_run_jobs(

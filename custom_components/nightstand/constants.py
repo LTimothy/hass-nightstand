@@ -4,15 +4,10 @@ from typing import Final, Literal
 
 DOMAIN: Final = 'nightstand'
 
-EXECUTE_SERVICE: Final = 'execute'
-SET_SCHEDULE_SERVICE: Final = 'set_schedule'
-
 DEVICE_STATUS_ENDPOINT: Final = '/api/deviceStatus'
-EXECUTE_ENDPOINT: Final = '/api/execute'
 JOBS_ENDPOINT: Final = '/api/jobs'
 SERVICES_ENDPOINT: Final = '/api/services'
 SETTINGS_ENDPOINT: Final = '/api/settings'
-SCHEDULES_ENDPOINT: Final = '/api/schedules'
 VITALS_SUMMARY_ENDPOINT: Final = '/api/metrics/vitals/summary'
 PRESENCE_ENDPOINT: Final = '/api/metrics/presence'
 
@@ -22,14 +17,5 @@ EIGHT_SLEEP_TEMPERATURE_STEP_F: Final = 0.5
 
 PodSide = Literal['left', 'right']
 
-DAYS_OF_WEEK: Final = [
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-  'sunday',
-]
 
 CONF_UPDATE_INTERVAL: Final = 'update_interval'

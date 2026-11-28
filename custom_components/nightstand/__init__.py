@@ -9,14 +9,12 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.config_validation import (
   config_entry_only_config_schema,
 )
-from homeassistant.helpers.typing import ConfigType
 
 from .api import FreeSleepAPI
 from .constants import CONF_UPDATE_INTERVAL, DOMAIN
 from .coordinator import FreeSleepCoordinator
 from .logger import log
 from .pod import Pod
-from .services import register_services
 
 # This tells Home Assistant that the integration can only be set up via config
 # entries (i.e., through the UI) and not through YAML configuration.
@@ -31,13 +29,6 @@ PLATFORMS: list[Platform] = [
   Platform.SWITCH,
   Platform.TIME,
 ]
-
-
-async def async_setup(hass: HomeAssistant, _config: ConfigType) -> bool:
-  """Set up the Free Sleep integration."""
-  await register_services(hass)
-
-  return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

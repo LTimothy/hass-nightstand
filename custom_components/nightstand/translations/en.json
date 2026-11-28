@@ -92,56 +92,5 @@
         "name": "Prime Daily Time"
       }
     }
-  },
-  "selector": {
-    "day_of_week": {
-      "options": {
-        "friday": "Friday",
-        "monday": "Monday",
-        "saturday": "Saturday",
-        "sunday": "Sunday",
-        "thursday": "Thursday",
-        "tuesday": "Tuesday",
-        "wednesday": "Wednesday"
-      }
-    }
-  },
-  "services": {
-    "execute": {
-      "name": "Execute command",
-      "description": "Executes a command on the Nightstand device. Note that this is a low-level operation and should be used with caution.",
-      "fields": {
-        "command": {
-          "name": "Command",
-          "description": "The command to execute on the Nightstand device."
-        },
-        "pod": {
-          "name": "Pod",
-          "description": "The pod to execute the command on."
-        },
-        "value": {
-          "name": "Value",
-          "description": "The value to send with the command, if applicable."
-        }
-      }
-    },
-    "set_schedule": {
-      "name": "Set schedule",
-      "description": "Sets the temperature schedule for the Nightstand device, for the specified days and times.",
-      "fields": {
-        "day_of_week": {
-          "name": "Day of Week",
-          "description": "The day of the week to set the schedule for. If not specified, the schedule will be set for all days."
-        },
-        "schedule": {
-          "name": "Schedule",
-          "description": "The temperature schedule to set, as object containing a `temperatures`, `power`, and/or `alarm` property. Note that temperatures are expected to be in the unit used in your Home Assistant instance. Refer to the Nightstand API documentation for more details."
-        },
-        "side": {
-          "name": "Side",
-          "description": "The side(s) of the bed to set the schedule for."
-        }
-      }
-    }
   }
 }

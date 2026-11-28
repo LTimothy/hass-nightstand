@@ -28,7 +28,6 @@ from tests.helpers import Url
 def skip_setup() -> Generator[None]:
   """Skip setup of the integration."""
   with (
-    patch('custom_components.nightstand.async_setup', return_value=True),
     patch(
       'custom_components.nightstand.async_setup_entry',
       return_value=True,
