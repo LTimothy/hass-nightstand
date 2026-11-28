@@ -2,28 +2,24 @@
   "config": {
     "abort": {
       "already_configured": "This Pod is already set up.",
-      "reconfigure_successful": "The Nightstand integration has been successfully reconfigured."
+      "reconfigure_successful": "Saved."
     },
     "error": {
-      "cannot_connect": "Unable to connect to the Nightstand device. Please check the URL and ensure the device is reachable.",
-      "invalid_url": "The host URL must start with `http://` or `https://`.",
-      "unsupported_server": "This integration needs Nightstand 3.12.0 or newer, and this address did not report that. Update Nightstand in Settings > Software and try again. For other free-sleep servers, use hass-free-sleep."
+      "cannot_connect": "Could not reach Nightstand at this address. Check the address and port.",
+      "invalid_url": "The address must start with http:// or https://.",
+      "unsupported_server": "This address did not report Nightstand 3.12.0 or newer. Update Nightstand under Settings > Software. For other free-sleep servers, use hass-free-sleep."
     },
     "step": {
       "reconfigure": {
-        "title": "Reconfigure Nightstand",
-        "description": "Enter the URL of your Nightstand device, including the protocol and port (e.g., http://10.0.0.5:3000). Optionally, you can adjust the update interval (in seconds).",
+        "description": "The Pod's address with its port, for example http://10.0.0.5:3000.",
         "data": {
-          "host": "Host URL",
-          "update_interval": "Update interval (seconds, optional)"
+          "host": "Address"
         }
       },
       "user": {
-        "title": "Configure Nightstand",
-        "description": "Enter the URL of your Nightstand device, including the protocol and port (e.g., http://10.0.0.5:3000). Optionally, you can adjust the update interval (in seconds).",
+        "description": "The Pod's address with its port, for example http://10.0.0.5:3000.",
         "data": {
-          "host": "Host URL",
-          "update_interval": "Update interval (seconds, optional)"
+          "host": "Address"
         }
       }
     }

@@ -15,20 +15,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import FreeSleepAPI
-from .constants import CONF_UPDATE_INTERVAL, DOMAIN, MIN_SERVER_VERSION
+from .constants import DOMAIN, MIN_SERVER_VERSION
 from .logger import log
 
-CONFIG_SCHEMA = probatio.Schema(
-  {
-    probatio.Required(
-      CONF_HOST,
-    ): str,
-    probatio.Optional(
-      CONF_UPDATE_INTERVAL,
-      default=30,
-    ): probatio.All(probatio.Coerce(int), probatio.Range(min=5, max=300)),
-  }
-)
+CONFIG_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): str})
 
 
 def check_server(hello: dict[str, Any]) -> None:

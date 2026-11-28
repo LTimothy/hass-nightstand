@@ -17,7 +17,6 @@ from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.nightstand import CONF_UPDATE_INTERVAL
 from custom_components.nightstand.config_flow import (
   validate_connection,
   validate_setup,
@@ -128,29 +127,16 @@ async def test_config_flow(
 
   assert result['type'] == FlowResultType.CREATE_ENTRY
   assert result['title'] == 'Pod 4'
-  assert result['data'] == {'host': fake_pod.url, 'update_interval': 30}
+  assert result['data'] == {'host': fake_pod.url}
 
 
-async def test_config_flow_custom_update_interval(
-  hass: HomeAssistant,
-  fake_pod: FakePod,
-) -> None:
-  """Test the config flow."""
+async def test_config_flow_asks_only_for_address(hass: HomeAssistant) -> None:
+  """The setup form has the address field and nothing else."""
   result = await hass.config_entries.flow.async_init(
     DOMAIN, context={'source': SOURCE_USER}
   )
 
-  assert result['type'] == FlowResultType.FORM
-  assert result['step_id'] == 'user'
-
-  result = await hass.config_entries.flow.async_configure(
-    result['flow_id'],
-    {'host': fake_pod.url, 'update_interval': 45},
-  )
-
-  assert result['type'] == FlowResultType.CREATE_ENTRY
-  assert result['title'] == 'Pod 4'
-  assert result['data'] == {'host': fake_pod.url, 'update_interval': 45}
+  assert list(result['data_schema'].schema) == [CONF_HOST]
 
 
 async def test_config_flow_failure(
@@ -208,7 +194,6 @@ async def test_reconfigure_flow(
     domain=DOMAIN,
     data={
       CONF_HOST: fake_pod.url,
-      CONF_UPDATE_INTERVAL: 30,
     },
     entry_id='test',
     version=0,
@@ -224,7 +209,7 @@ async def test_reconfigure_flow(
 
   result = await hass.config_entries.flow.async_configure(
     result['flow_id'],
-    {'host': fake_pod.url, 'update_interval': 60},
+    {'host': fake_pod.url},
   )
 
   assert result['type'] == FlowResultType.ABORT
@@ -240,7 +225,6 @@ async def test_reconfigure_flow_invalid_param(
     domain=DOMAIN,
     data={
       CONF_HOST: 'http://example.com',
-      CONF_UPDATE_INTERVAL: 30,
     },
     entry_id='test',
     version=0,
@@ -256,7 +240,7 @@ async def test_reconfigure_flow_invalid_param(
 
   result = await hass.config_entries.flow.async_configure(
     result['flow_id'],
-    {'host': 'invalid_url', 'update_interval': 60},
+    {'host': 'invalid_url'},
   )
 
   assert result['type'] == FlowResultType.FORM
@@ -266,7 +250,7 @@ async def test_reconfigure_flow_invalid_param(
   with pytest.raises(InvalidData):
     await hass.config_entries.flow.async_configure(
       result['flow_id'],
-      {'host': url(), 'update_interval': 'foo'},
+      {'host': url(), 'update_interval': 60},
     )
 
 
