@@ -25,6 +25,7 @@ class FakePod:
   def __init__(self, rest: dict[str, Any]) -> None:
     """Initialize the fake Pod with GET path to JSON body mappings."""
     self.rest = rest
+    self.errors: dict[str, int] = {}
     self.gets: list[str] = []
     self.posts: list[tuple[str, Any]] = []
     self.hello: dict[str, Any] | None = dict(DEFAULT_HELLO)
@@ -36,11 +37,13 @@ class FakePod:
     self.app.on_shutdown.append(self._shutdown)
     self._sockets: list[web.WebSocketResponse] = []
     self._pongs: dict[int, asyncio.Event] = {}
-    self._opened = 0
+    self.opened = 0
     self._changed = asyncio.Event()
 
   async def _get(self, request: web.Request) -> web.StreamResponse:
     self.gets.append(request.path)
+    if request.path in self.errors:
+      return web.Response(status=self.errors[request.path])
     if request.path not in self.rest:
       raise web.HTTPNotFound
     return web.json_response(self.rest[request.path])
@@ -56,7 +59,7 @@ class FakePod:
     await ws.prepare(request)
     self._sockets.append(ws)
     self._pongs[id(ws)] = asyncio.Event()
-    self._opened += 1
+    self.opened += 1
     self._changed.set()
     if self.hello is not None:
       await ws.send_json({'channel': 'hello', 'payload': self.hello})
@@ -102,7 +105,7 @@ class FakePod:
   async def wait_connected(self, count: int = 1) -> None:
     """Wait until the nth socket has opened and its client is reading."""
     async with asyncio.timeout(WAIT_TIMEOUT_S):
-      while self._opened < count:
+      while self.opened < count:
         self._changed.clear()
         await self._changed.wait()
     await self.settle()

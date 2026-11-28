@@ -4,13 +4,14 @@ which is responsible for fetching and updating the device state periodically.
 """
 
 from asyncio import gather
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from logging import Logger
-from typing import Any, TypedDict
+from typing import Any, TypedDict, get_args
 
 from aiohttp import ClientError
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import (
   DataUpdateCoordinator,
   UpdateFailed,
@@ -59,6 +60,69 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
 
     self.api = api
     self.presence_false_since: dict[PodSide, datetime] = {}
+    self.ws_connected = False
+    self._event_listeners: list[Callable[[str, dict[str, Any]], None]] = []
+
+  def _track_presence(self, side: PodSide, present: bool) -> None:
+    """Record when a side's presence was lost, for the vitals grace window."""
+    if present:
+      self.presence_false_since.pop(side, None)
+    elif side not in self.presence_false_since:
+      self.presence_false_since[side] = datetime.now(UTC)
+
+  @callback
+  def subscribe_events(
+    self, listener: Callable[[str, dict[str, Any]], None]
+  ) -> Callable[[], None]:
+    """
+    Subscribe to tap and button frames.
+
+    :param listener: Called with the channel and payload of each frame.
+    :return: A callback that unsubscribes the listener.
+    """
+    self._event_listeners.append(listener)
+    return lambda: self._event_listeners.remove(listener)
+
+  @callback
+  def handle_frame(self, envelope: Any) -> None:  # noqa: ANN401
+    """
+    Merge one event stream frame into the coordinator data.
+
+    :param envelope: The parsed frame, `{"channel": ..., "payload": ...}`.
+    """
+    if self.data is None or not isinstance(envelope, dict):
+      return
+
+    channel = envelope.get('channel')
+    payload = envelope.get('payload')
+    if not isinstance(payload, dict):
+      return
+
+    if channel == 'device-status':
+      data = self.data.copy()
+      data['status'] = {**data['status'], **payload}
+      # Not async_set_updated_data, which would reset the poll timer.
+      self.data = data
+      self.async_update_listeners()
+      return
+
+    side = payload.get('side')
+    if side not in get_args(PodSide):
+      return
+
+    if channel == 'presence' and isinstance(payload.get('present'), bool):
+      present = payload['present']
+      self._track_presence(side, present)
+      data = self.data.copy()
+      data['presence'] = {
+        **data['presence'],
+        side: {**data['presence'][side], 'present': present},
+      }
+      self.data = data
+      self.async_update_listeners()
+    elif channel in ('tap', 'button'):
+      for listener in list(self._event_listeners):
+        listener(channel, payload)
 
   async def _async_update_data(self) -> PodState:
     """
@@ -67,6 +131,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     :return: A `PodState` dictionary containing the latest status, settings, and
     vitals.
     """
+    before = self.data['status'] if self.data else None
     requests = [
       self.api.fetch_device_status(),
       self.api.fetch_settings(),
@@ -103,6 +168,10 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       )
       raise UpdateFailed from error
 
+    # A status frame merged during the gather is newer than the poll.
+    if self.data and self.data['status'] is not before:
+      status = self.data['status']
+
     vitals_dict: dict[PodSide, Any] = {
       'left': vitals_left,
       'right': vitals_right,
@@ -113,11 +182,8 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       'right': presence.get('right', {}),
     }
 
-    for side in ('left', 'right'):
-      if presence_dict[side].get('present'):
-        self.presence_false_since.pop(side, None)
-      elif side not in self.presence_false_since:
-        self.presence_false_since[side] = datetime.now(UTC)
+    for side in get_args(PodSide):
+      self._track_presence(side, bool(presence_dict[side].get('present')))
 
     return PodState(
       services=services,

@@ -41,7 +41,7 @@ class FreeSleepAPI:
 
   host: str
   session: ClientSession
-  _lock: Lock = Lock()
+  _lock: Lock
 
   def __init__(self, host: str, session: ClientSession) -> None:
     """
@@ -54,6 +54,7 @@ class FreeSleepAPI:
 
     self.host = host
     self.session = session
+    self._lock = Lock()
 
   async def parse_response(self, response: ClientResponse) -> dict[str, Any]:
     """

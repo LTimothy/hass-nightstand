@@ -5,12 +5,10 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from .api import FreeSleepAPI
 from .constants import DOMAIN, PodSide
-from .coordinator import PodState
+from .coordinator import FreeSleepCoordinator, PodState
 
 
 class Pod:
@@ -23,7 +21,7 @@ class Pod:
   def __init__(
     self,
     hass: HomeAssistant,
-    coordinator: DataUpdateCoordinator[PodState],
+    coordinator: FreeSleepCoordinator,
     entry: ConfigEntry,
     host: str,
   ) -> None:
@@ -37,7 +35,7 @@ class Pod:
     """
     self.hass = hass
     self.coordinator = coordinator
-    self.api = FreeSleepAPI(host, async_get_clientsession(hass))
+    self.api = coordinator.api
 
     name = coordinator.data['status']['hubVersion']
 

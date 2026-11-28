@@ -15,6 +15,7 @@ from .constants import CONF_UPDATE_INTERVAL, DOMAIN
 from .coordinator import FreeSleepCoordinator
 from .logger import log
 from .pod import Pod
+from .websocket import PodEventListener
 
 # This tells Home Assistant that the integration can only be set up via config
 # entries (i.e., through the UI) and not through YAML configuration.
@@ -63,6 +64,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
   )
 
   await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+  entry.async_create_background_task(
+    hass, PodEventListener(hass, api, coordinator).run(), 'nightstand_events'
+  )
 
   return True
 

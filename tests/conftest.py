@@ -7,8 +7,9 @@ mock responses for device status, settings, etc.
 
 import asyncio
 import logging
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Generator
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -388,3 +389,10 @@ async def pushed_integration(
   # Unload before the fake Pod stops, so the listener does not reconnect.
   await hass.config_entries.async_unload(entry.entry_id)
   await hass.async_block_till_done()
+
+
+@pytest.fixture
+def fast_reconnect() -> Generator[None]:
+  """Shorten the listener's reconnect wait."""
+  with patch('custom_components.nightstand.websocket.RECONNECT_MIN_S', 0.01):
+    yield
