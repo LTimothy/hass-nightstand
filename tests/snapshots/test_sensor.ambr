@@ -154,14 +154,5 @@
       'translation_key': 'room_temperature',
       'unique_id': 'test_room_temperature',
     }),
-    dict({
-      'device_class': None,
-      'disabled_by': None,
-      'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-      'entity_id': 'sensor.pod_4_version',
-      'original_name': 'Version',
-      'translation_key': 'version',
-      'unique_id': 'test_version',
-    }),
   ])
 # ---

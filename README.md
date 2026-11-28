@@ -41,8 +41,8 @@ One device for the Pod and one for each side of the bed.
   buttons, One-time alarm and a Clear one-time alarm button, and events for
   taps and, with a Pod 5 cover or hub, cover buttons
 - Pod: priming, water level, room temperature, LED brightness, daily priming
-  and its time, restart before priming, Prime now, Restart, the Nightstand
-  version, and Software update
+  and its time, restart before priming, Prime now, Restart, and Software
+  update
 
 Taps fires `double_tap`, `triple_tap` or `quad_tap`. Cover buttons fires
 `plus`, `minus` or `center`, with the number of clicks.

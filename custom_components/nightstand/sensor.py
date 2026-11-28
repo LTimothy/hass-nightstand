@@ -16,7 +16,7 @@ from homeassistant.components.sensor import (
   SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EntityCategory, UnitOfTemperature
+from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
@@ -45,14 +45,6 @@ class FreeSleepSensorDescription(SensorEntityDescription):
 
 
 POD_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
-  FreeSleepSensorDescription(
-    name='Version',
-    entity_category=EntityCategory.DIAGNOSTIC,
-    key='version',
-    translation_key='version',
-    icon='mdi:information',
-    get_value=lambda data: data['status']['freeSleep']['version'],
-  ),
   FreeSleepSensorDescription(
     name='Room temperature',
     key='room_temperature',
