@@ -29,6 +29,8 @@ WS_HEARTBEAT_S: Final = 30
 LOG_ECHO_S: Final = 30
 SLEEP_SCORE_INTERVAL_S: Final = 15 * 60
 RELEASES_INTERVAL_S: Final = 6 * 60 * 60
+# Polls run every 30 s, so a failed fetch waits before asking GitHub again.
+RELEASES_RETRY_S: Final = 15 * 60
 # The server's PRESENCE_STALE_MS: the stream reports about once a minute.
 PRESENCE_STALE_S: Final = 5 * 60
 # The nightly analysis runs at noon, so a night can be a day old when scored.

@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from aiohttp import ClientError
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant, State
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
@@ -82,7 +83,7 @@ async def test_software_update_fetched_every_6_hours(
   await coordinator.async_refresh()
   assert calls() == 1
 
-  coordinator.releases_fetched_at -= timedelta(hours=6)
+  coordinator.releases_due_at -= timedelta(hours=6)
   await coordinator.async_refresh()
   assert calls() == 2
 
@@ -93,10 +94,33 @@ async def test_software_update_kept_when_fetch_fails(
 ) -> None:
   """A failed fetch keeps the last release list."""
   _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
-  coordinator.releases_fetched_at -= timedelta(hours=6)
+  coordinator.releases_due_at -= timedelta(hours=6)
 
   with patch.object(coordinator.api, 'fetch_releases', side_effect=ClientError):
     await coordinator.async_refresh()
 
   assert coordinator.last_update_success
+  assert update_state(hass).attributes['latest_version'] == '3.12.0'
+
+
+@pytest.mark.parametrize('mock_releases', [{'error': 'not found'}])
+async def test_software_update_retries_after_failed_fetch(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  freezer: FrozenDateTimeFactory,
+) -> None:
+  """A failed first fetch is retried after 15 minutes, not 6 hours."""
+  _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  releases = [{'kind': 'bundle', 'version': '3.12.0', 'channel': 'stable'}]
+
+  with patch.object(
+    coordinator.api, 'fetch_releases', return_value=releases
+  ) as fetch:
+    await coordinator.async_refresh()
+    assert not fetch.called
+
+    freezer.tick(timedelta(minutes=15))
+    await coordinator.async_refresh()
+    assert fetch.call_count == 1
+
   assert update_state(hass).attributes['latest_version'] == '3.12.0'
