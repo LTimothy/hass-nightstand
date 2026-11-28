@@ -2,10 +2,15 @@
 
 import logging
 from collections.abc import Generator
+from typing import Any
 from unittest.mock import patch
 
 import pytest
-from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
+from homeassistant.config_entries import (
+  SOURCE_RECONFIGURE,
+  SOURCE_USER,
+  ConfigFlowResult,
+)
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
@@ -21,6 +26,7 @@ from custom_components.nightstand.constants import (
   DEVICE_STATUS_ENDPOINT,
   DOMAIN,
 )
+from tests.fake_pod import FakePod
 from tests.helpers import Url
 
 
@@ -38,18 +44,11 @@ def skip_setup() -> Generator[None]:
 
 
 async def test_validate_connection(
-  http: AiohttpClientMocker, url: Url, hass: HomeAssistant
+  fake_pod: FakePod, hass: HomeAssistant
 ) -> None:
   """Test the `validate_connection` function."""
-  http.get(
-    url(DEVICE_STATUS_ENDPOINT),
-    json={
-      'hubVersion': '1.2.3',
-    },
-  )
-
-  result = await validate_connection(url(), hass)
-  assert result == '1.2.3'
+  result = await validate_connection(fake_pod.url, hass)
+  assert result == 'Pod 4'
 
 
 async def test_validate_connection_failure(
@@ -66,23 +65,14 @@ async def test_validate_connection_failure(
     await validate_connection(url(), hass)
 
 
-async def test_validate_setup(
-  http: AiohttpClientMocker, url: Url, hass: HomeAssistant
-) -> None:
+async def test_validate_setup(fake_pod: FakePod, hass: HomeAssistant) -> None:
   """Test the `validate_setup` function."""
-  http.get(
-    url(DEVICE_STATUS_ENDPOINT),
-    json={
-      'hubVersion': '1.2.3',
-    },
-  )
-
   user_input = {
-    CONF_HOST: url(),
+    CONF_HOST: fake_pod.url,
   }
 
   name, config = await validate_setup(user_input, hass)
-  assert name == '1.2.3'
+  assert name == 'Pod 4'
   assert config == user_input
 
 
@@ -121,8 +111,7 @@ async def test_validate_setup_failure(
 
 async def test_config_flow(
   hass: HomeAssistant,
-  url: Url,
-  http: AiohttpClientMocker,
+  fake_pod: FakePod,
 ) -> None:
   """Test the config flow."""
   result = await hass.config_entries.flow.async_init(
@@ -132,27 +121,19 @@ async def test_config_flow(
   assert result['type'] == FlowResultType.FORM
   assert result['step_id'] == 'user'
 
-  http.get(
-    url(DEVICE_STATUS_ENDPOINT),
-    json={
-      'hubVersion': '1.2.3',
-    },
-  )
-
   result = await hass.config_entries.flow.async_configure(
     result['flow_id'],
-    {'host': url()},
+    {'host': fake_pod.url},
   )
 
   assert result['type'] == FlowResultType.CREATE_ENTRY
-  assert result['title'] == '1.2.3'
-  assert result['data'] == {'host': url(), 'update_interval': 30}
+  assert result['title'] == 'Pod 4'
+  assert result['data'] == {'host': fake_pod.url, 'update_interval': 30}
 
 
 async def test_config_flow_custom_update_interval(
   hass: HomeAssistant,
-  url: Url,
-  http: AiohttpClientMocker,
+  fake_pod: FakePod,
 ) -> None:
   """Test the config flow."""
   result = await hass.config_entries.flow.async_init(
@@ -162,21 +143,14 @@ async def test_config_flow_custom_update_interval(
   assert result['type'] == FlowResultType.FORM
   assert result['step_id'] == 'user'
 
-  http.get(
-    url(DEVICE_STATUS_ENDPOINT),
-    json={
-      'hubVersion': '1.2.3',
-    },
-  )
-
   result = await hass.config_entries.flow.async_configure(
     result['flow_id'],
-    {'host': url(), 'update_interval': 45},
+    {'host': fake_pod.url, 'update_interval': 45},
   )
 
   assert result['type'] == FlowResultType.CREATE_ENTRY
-  assert result['title'] == '1.2.3'
-  assert result['data'] == {'host': url(), 'update_interval': 45}
+  assert result['title'] == 'Pod 4'
+  assert result['data'] == {'host': fake_pod.url, 'update_interval': 45}
 
 
 async def test_config_flow_failure(
@@ -227,27 +201,19 @@ async def test_config_flow_invalid_param(
 
 async def test_reconfigure_flow(
   hass: HomeAssistant,
-  url: Url,
-  http: AiohttpClientMocker,
+  fake_pod: FakePod,
 ) -> None:
   """Test the reconfiguration flow."""
   entry = MockConfigEntry(
     domain=DOMAIN,
     data={
-      CONF_HOST: url(),
+      CONF_HOST: fake_pod.url,
       CONF_UPDATE_INTERVAL: 30,
     },
     entry_id='test',
     version=0,
   )
   entry.add_to_hass(hass)
-
-  http.get(
-    url(DEVICE_STATUS_ENDPOINT),
-    json={
-      'hubVersion': '1.2.3',
-    },
-  )
 
   result = await hass.config_entries.flow.async_init(
     DOMAIN, context={'source': SOURCE_RECONFIGURE, 'entry_id': entry.entry_id}
@@ -258,7 +224,7 @@ async def test_reconfigure_flow(
 
   result = await hass.config_entries.flow.async_configure(
     result['flow_id'],
-    {'host': url(), 'update_interval': 60},
+    {'host': fake_pod.url, 'update_interval': 60},
   )
 
   assert result['type'] == FlowResultType.ABORT
@@ -302,3 +268,65 @@ async def test_reconfigure_flow_invalid_param(
       result['flow_id'],
       {'host': url(), 'update_interval': 'foo'},
     )
+
+
+async def start_user_flow(hass: HomeAssistant, host: str) -> ConfigFlowResult:
+  """Start the user step and submit the given host."""
+  result = await hass.config_entries.flow.async_init(
+    DOMAIN, context={'source': SOURCE_USER}
+  )
+  return await hass.config_entries.flow.async_configure(
+    result['flow_id'], {CONF_HOST: host}
+  )
+
+
+@pytest.mark.parametrize(
+  'hello',
+  [
+    {'ts': 'x'},
+    {'ts': 'x', 'server': 'nightstand', 'version': '3.11.1'},
+    {'ts': 'x', 'server': 'other', 'version': '9.0.0'},
+    {'ts': 'x', 'server': 'nightstand', 'version': 'not a version'},
+  ],
+)
+async def test_config_flow_refuses_unsupported_server(
+  hass: HomeAssistant, fake_pod: FakePod, hello: dict[str, Any]
+) -> None:
+  """Servers that are not Nightstand 3.12.0 or newer are refused."""
+  fake_pod.hello = hello
+  result = await start_user_flow(hass, fake_pod.url)
+  assert result['type'] is FlowResultType.FORM
+  assert result['errors'] == {CONF_HOST: 'unsupported_server'}
+
+
+@pytest.mark.parametrize('version', ['3.12.0', '3.12.1', '3.13.0'])
+async def test_config_flow_accepts_supported_server(
+  hass: HomeAssistant, fake_pod: FakePod, version: str
+) -> None:
+  """Nightstand 3.12.0 and newer are accepted."""
+  fake_pod.hello = {'ts': 'x', 'server': 'nightstand', 'version': version}
+  result = await start_user_flow(hass, fake_pod.url)
+  assert result['type'] is FlowResultType.CREATE_ENTRY
+  assert result['title'] == 'Pod 4'
+
+
+async def test_config_flow_no_socket(
+  hass: HomeAssistant, fake_pod: FakePod, caplog: pytest.LogCaptureFixture
+) -> None:
+  """A server without the event stream is reported as unsupported."""
+  caplog.set_level(logging.CRITICAL)
+  fake_pod.refuse_ws = True
+  result = await start_user_flow(hass, fake_pod.url)
+  assert result['errors'] == {CONF_HOST: 'unsupported_server'}
+
+
+async def test_config_flow_same_host_twice(
+  hass: HomeAssistant, fake_pod: FakePod
+) -> None:
+  """A host that is already set up is not added again."""
+  MockConfigEntry(domain=DOMAIN, data={CONF_HOST: fake_pod.url}).add_to_hass(
+    hass
+  )
+  result = await start_user_flow(hass, fake_pod.url)
+  assert result['type'] is FlowResultType.ABORT
+  assert result['reason'] == 'already_configured'

@@ -9,7 +9,7 @@ from aiohttp import ClientResponse, ClientResponseError
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from yarl import URL
 
-from custom_components.nightstand.api import FreeSleepAPI
+from custom_components.nightstand.api import FreeSleepAPI, ws_url
 from custom_components.nightstand.constants import PodSide
 from tests.helpers import Json, Url
 
@@ -337,3 +337,16 @@ async def test_run_jobs(
 
   await api.run_jobs(jobs)
   assert_last_call(http, 'POST', url('/api/jobs'), data=jobs)
+
+
+@pytest.mark.parametrize(
+  ('host', 'expected'),
+  [
+    ('http://10.0.0.5:3000', 'ws://10.0.0.5:3000/ws/events'),
+    ('http://10.0.0.5:3000/', 'ws://10.0.0.5:3000/ws/events'),
+    ('https://pod.example', 'wss://pod.example/ws/events'),
+  ],
+)
+def test_ws_url(host: str, expected: str) -> None:
+  """The event stream URL is built from the configured host."""
+  assert ws_url(host) == expected

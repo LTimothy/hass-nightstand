@@ -10,6 +10,10 @@ SERVICES_ENDPOINT: Final = '/api/services'
 SETTINGS_ENDPOINT: Final = '/api/settings'
 VITALS_SUMMARY_ENDPOINT: Final = '/api/metrics/vitals/summary'
 PRESENCE_ENDPOINT: Final = '/api/metrics/presence'
+EVENTS_ENDPOINT: Final = '/ws/events'
+
+MIN_SERVER_VERSION: Final = '3.12.0'
+HELLO_TIMEOUT_S: Final = 10
 
 EIGHT_SLEEP_MIN_TEMPERATURE_F: Final = 55
 EIGHT_SLEEP_MAX_TEMPERATURE_F: Final = 110

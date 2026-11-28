@@ -8,13 +8,14 @@ for the Free Sleep Pod integration.
 from typing import Any
 
 import probatio
+from awesomeversion import AwesomeVersion, AwesomeVersionException
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import FreeSleepAPI
-from .constants import CONF_UPDATE_INTERVAL, DOMAIN
+from .constants import CONF_UPDATE_INTERVAL, DOMAIN, MIN_SERVER_VERSION
 from .logger import log
 
 CONFIG_SCHEMA = probatio.Schema(
@@ -30,6 +31,24 @@ CONFIG_SCHEMA = probatio.Schema(
 )
 
 
+def check_server(hello: dict[str, Any]) -> None:
+  """
+  Check that the hello frame comes from a supported Nightstand server.
+
+  :param hello: The hello payload from the event stream.
+  :raises ValueError: `unsupported_server` for any other server or version.
+  """
+  try:
+    supported = hello.get('server') == 'nightstand' and AwesomeVersion(
+      str(hello.get('version', '0'))
+    ) >= AwesomeVersion(MIN_SERVER_VERSION)
+  except AwesomeVersionException:
+    supported = False
+
+  if not supported:
+    raise ValueError('unsupported_server')
+
+
 async def validate_connection(url: str, hass: HomeAssistant) -> str:
   """
   Validate the connection to the Free Sleep Pod device, and return the name of
@@ -43,10 +62,19 @@ async def validate_connection(url: str, hass: HomeAssistant) -> str:
   api = FreeSleepAPI(url, async_get_clientsession(hass))
   try:
     status = await api.fetch_device_status()
-    return status['hubVersion']
+    name = status['hubVersion']
   except Exception as e:
     log.error(f'Connection validation failed: {e}')
     raise ValueError('cannot_connect') from e
+
+  # REST without the event stream is another free-sleep server.
+  try:
+    hello = await api.fetch_hello()
+  except ValueError as e:
+    raise ValueError('unsupported_server') from e
+
+  check_server(hello)
+  return name
 
 
 async def validate_setup(
@@ -85,6 +113,7 @@ class FreeSleepConfigFlow(ConfigFlow, domain=DOMAIN):
     errors: dict[str, str] = {}
 
     if user_input is not None:
+      self._async_abort_entries_match({CONF_HOST: user_input[CONF_HOST]})
       try:
         name, data = await validate_setup(user_input, self.hass)
       except ValueError as error:

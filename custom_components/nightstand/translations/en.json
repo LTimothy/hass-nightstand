@@ -1,11 +1,13 @@
 {
   "config": {
     "abort": {
+      "already_configured": "This Pod is already set up.",
       "reconfigure_successful": "The Nightstand integration has been successfully reconfigured."
     },
     "error": {
       "cannot_connect": "Unable to connect to the Nightstand device. Please check the URL and ensure the device is reachable.",
-      "invalid_url": "The host URL must start with `http://` or `https://`."
+      "invalid_url": "The host URL must start with `http://` or `https://`.",
+      "unsupported_server": "This integration needs Nightstand 3.12.0 or newer, and this address did not report that. Update Nightstand in Settings > Software and try again. For other free-sleep servers, use hass-free-sleep."
     },
     "step": {
       "reconfigure": {

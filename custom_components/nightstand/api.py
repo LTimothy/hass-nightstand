@@ -5,15 +5,18 @@ This module provides the `FreeSleepAPI` class, which allows fetching device
 status and settings, as well as updating device configurations.
 """
 
-from asyncio import Lock
+from asyncio import Lock, timeout
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from aiohttp import ClientResponse, ClientSession
+from yarl import URL
 
 from .constants import (
   DEVICE_STATUS_ENDPOINT,
+  EVENTS_ENDPOINT,
+  HELLO_TIMEOUT_S,
   JOBS_ENDPOINT,
   PRESENCE_ENDPOINT,
   SERVICES_ENDPOINT,
@@ -22,6 +25,15 @@ from .constants import (
   PodSide,
 )
 from .logger import log
+
+
+def ws_url(host: str) -> str:
+  """Return the event stream URL for a host URL."""
+  url = URL(host)
+  scheme = 'wss' if url.scheme == 'https' else 'ws'
+  return str(
+    url.with_scheme(scheme).with_path(url.path.rstrip('/') + EVENTS_ENDPOINT)
+  )
 
 
 class FreeSleepAPI:
@@ -156,6 +168,34 @@ class FreeSleepAPI:
     log.debug(f'Fetching presence data from device at "{url}".')
 
     return await self.get(url)
+
+  async def fetch_hello(self) -> dict[str, Any]:
+    """
+    Open the event stream and return the payload of its hello frame.
+
+    :return: The hello payload, which identifies the server.
+    :raises ValueError: `cannot_connect` if no hello frame arrives.
+    """
+    url = ws_url(self.host)
+    log.debug(f'Fetching hello frame from "{url}".')
+
+    try:
+      async with (
+        timeout(HELLO_TIMEOUT_S),
+        self.session.ws_connect(url) as ws,
+      ):
+        envelope = await ws.receive_json()
+    except Exception as error:
+      raise ValueError('cannot_connect') from error
+
+    if (
+      not isinstance(envelope, dict)
+      or envelope.get('channel') != 'hello'
+      or not isinstance(envelope.get('payload'), dict)
+    ):
+      raise ValueError('cannot_connect')
+
+    return envelope['payload']
 
   async def update_device_status(self, json_data: dict[str, Any]) -> None:
     """
