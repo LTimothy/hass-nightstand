@@ -282,6 +282,56 @@ def mock_presence() -> dict[str, Any]:
 
 
 @pytest.fixture
+def mock_sleep_records() -> list[dict[str, Any]]:
+  """Fixture to provide a mock sleep records response."""
+  return [
+    {
+      'id': 1,
+      'side': 'left',
+      'entered_bed_at': '2026-11-25T22:04:00-08:00',
+      'left_bed_at': '2026-11-26T06:31:00-08:00',
+      'sleep_period_seconds': 30420,
+      'times_exited_bed': 1,
+      'present_intervals': [],
+      'not_present_intervals': [],
+    },
+    {
+      'id': 2,
+      'side': 'left',
+      'entered_bed_at': '2026-11-26T22:10:00-08:00',
+      'left_bed_at': '2026-11-27T06:40:00-08:00',
+      'sleep_period_seconds': 30600,
+      'times_exited_bed': 0,
+      'present_intervals': [],
+      'not_present_intervals': [],
+    },
+  ]
+
+
+@pytest.fixture
+def mock_sleep_score() -> dict[str, Any]:
+  """Fixture to provide a mock sleep score response."""
+  return {
+    'active': True,
+    'score': 92,
+    'components': {
+      'duration': {
+        'score': 98,
+        'weight': 0.4,
+        'value': '8h 30m in bed',
+        'available': True,
+      },
+      'continuity': {
+        'score': 100,
+        'weight': 0.3,
+        'value': '0 trips out of bed',
+        'available': True,
+      },
+    },
+  }
+
+
+@pytest.fixture
 def mock_coordinator_data(
   mock_device_status: dict[str, Any],
   mock_settings: dict[str, Any],
@@ -302,6 +352,7 @@ def mock_coordinator_data(
       'left': mock_presence['left'],
       'right': mock_presence['right'],
     },
+    'sleep_score': {'left': 92, 'right': 92},
   }
 
 
@@ -331,6 +382,8 @@ async def integration(  # noqa: PLR0913
   mock_services: dict[str, Any],
   mock_vitals: dict[str, Any],
   mock_presence: dict[str, Any],
+  mock_sleep_records: list[dict[str, Any]],
+  mock_sleep_score: dict[str, Any],
   mock_config_entry: MockConfigEntry,
 ) -> MockConfigEntry:
   """
@@ -344,6 +397,8 @@ async def integration(  # noqa: PLR0913
   http.get(url('/api/services'), json=mock_services)
   http.get(url('/api/metrics/vitals/summary'), json=mock_vitals)
   http.get(url('/api/metrics/presence'), json=mock_presence)
+  http.get(url('/api/metrics/sleep'), json=mock_sleep_records)
+  http.get(url('/api/metrics/sleep-score'), json=mock_sleep_score)
 
   mock_config_entry.add_to_hass(hass)
 
@@ -361,6 +416,8 @@ async def fake_pod(  # noqa: PLR0913
   mock_services: dict[str, Any],
   mock_vitals: dict[str, Any],
   mock_presence: dict[str, Any],
+  mock_sleep_records: list[dict[str, Any]],
+  mock_sleep_score: dict[str, Any],
 ) -> FakePod:
   """Fixture to run a local fake Pod on a real socket."""
   pod = FakePod(
@@ -370,6 +427,8 @@ async def fake_pod(  # noqa: PLR0913
       '/api/services': mock_services,
       '/api/metrics/vitals/summary': mock_vitals,
       '/api/metrics/presence': mock_presence,
+      '/api/metrics/sleep': mock_sleep_records,
+      '/api/metrics/sleep-score': mock_sleep_score,
     }
   )
   server = await aiohttp_server(pod.app)

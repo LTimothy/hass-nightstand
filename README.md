@@ -25,9 +25,9 @@ Not affiliated with, endorsed by, or supported by Eight Sleep, Inc.
 One device for the Pod and one for each side of the bed.
 
 - Each side: temperature and power, away mode, presence, bed temperature,
-  heart rate and breathing rate (off by default), Alarm ringing, a Stop
-  alarm button, and events for taps and, with a Pod 5 cover or hub, cover
-  buttons
+  heart rate, breathing rate (off by default), sleep score (off by default),
+  Alarm ringing, a Stop alarm button, and events for taps and, with a Pod 5
+  cover or hub, cover buttons
 - Pod: priming, water level, room temperature, LED brightness, daily priming
   and its time, restart before priming, Prime now, Restart, and the
   Nightstand version
@@ -38,6 +38,11 @@ Taps fires `double_tap`, `triple_tap` or `quad_tap`. Cover buttons fires
 Presence, heart rate, breathing rate, room and bed temperature, and cover
 button events need Biometrics turned on in Nightstand. Room and bed
 temperature are not reported by every Pod.
+
+Sleep score is the 0 to 100 score of the newest sleep record that ended in
+the last 48 hours. Nightstand writes a night's record by noon, Pod time, and
+the score is checked every 15 minutes. It needs Biometrics and the Sleep
+score feature turned on in Nightstand.
 
 ## Notes
 

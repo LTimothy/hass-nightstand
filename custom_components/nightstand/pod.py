@@ -190,6 +190,7 @@ class Side:
       'settings': data['settings'][self.type],
       'vitals': data['vitals'][self.type],
       'presence': data['presence'][self.type],
+      'sleep_score': data['sleep_score'][self.type],
       'bed_temperature': (data['status'].get('sensorTemps') or {}).get(
         f'{self.type}C'
       ),

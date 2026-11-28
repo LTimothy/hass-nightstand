@@ -3,12 +3,16 @@
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from unittest.mock import patch
 
 import pytest
+from aiohttp import ClientError
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import entity_registry
 from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from syrupy import SnapshotAssertion
+from yarl import URL
 
 from custom_components.nightstand.constants import DOMAIN
 from tests.fake_pod import FakePod
@@ -212,3 +216,131 @@ async def test_temperature_sensors_follow_status_frames(
   assert isinstance(sensor, State)
   assert sensor.state == '30.0'
   assert len(fake_pod.gets) == fetches
+
+
+SLEEP_SCORES = [
+  'sensor.pod_4_left_side_sleep_score',
+  'sensor.pod_4_right_side_sleep_score',
+]
+
+
+def sleep_score_calls(http: AiohttpClientMocker) -> list[URL]:
+  """Return the sleep score requests made so far."""
+  return [
+    url
+    for _method, url, _data, _headers in http.mock_calls
+    if url.path == '/api/metrics/sleep-score'
+  ]
+
+
+async def enable_sleep_scores(
+  hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+  """Turn the sleep score sensors on and reload the entry."""
+  registry = entity_registry.async_get(hass)
+  for entity_id in SLEEP_SCORES:
+    registry.async_update_entity(entity_id, disabled_by=None)
+  await hass.config_entries.async_reload(entry.entry_id)
+  await hass.async_block_till_done()
+
+
+async def test_sleep_score_off_by_default(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,  # noqa: ARG001
+) -> None:
+  """Sleep score is registered but disabled until the user turns it on."""
+  registry = entity_registry.async_get(hass)
+  for entity_id in SLEEP_SCORES:
+    entry = registry.async_get(entity_id)
+    assert entry is not None
+    assert (
+      entry.disabled_by is entity_registry.RegistryEntryDisabler.INTEGRATION
+    )
+
+
+async def test_sleep_score_scores_newest_night(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  http: AiohttpClientMocker,
+) -> None:
+  """Sleep score asks for the newest sleep record's score, per side."""
+  await enable_sleep_scores(hass, integration)
+
+  for entity_id in SLEEP_SCORES:
+    sensor = hass.states.get(entity_id)
+    assert isinstance(sensor, State)
+    assert sensor.state == '92'
+    assert sensor.attributes.get('state_class') == 'measurement'
+    assert sensor.attributes.get('unit_of_measurement') is None
+
+  calls = sleep_score_calls(http)
+  assert {call.query['side'] for call in calls} == {'left', 'right'}
+  for call in calls:
+    assert call.query['startTime'] == '2026-11-26T22:10:00-08:00'
+    assert call.query['endTime'] == '2026-11-27T06:40:00-08:00'
+
+
+@pytest.mark.parametrize('mock_sleep_records', [[]])
+async def test_sleep_score_unknown_without_night(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  http: AiohttpClientMocker,
+) -> None:
+  """With no sleep record, sleep score is unknown and no score is asked."""
+  await enable_sleep_scores(hass, integration)
+
+  for entity_id in SLEEP_SCORES:
+    sensor = hass.states.get(entity_id)
+    assert isinstance(sensor, State)
+    assert sensor.state == 'unknown'
+  assert sleep_score_calls(http) == []
+
+
+@pytest.mark.parametrize(
+  'mock_sleep_score', [{'active': False, 'score': None, 'components': {}}]
+)
+async def test_sleep_score_unknown_when_inactive(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+) -> None:
+  """Sleep score is unknown while the score or Biometrics is off."""
+  await enable_sleep_scores(hass, integration)
+
+  for entity_id in SLEEP_SCORES:
+    sensor = hass.states.get(entity_id)
+    assert isinstance(sensor, State)
+    assert sensor.state == 'unknown'
+
+
+async def test_sleep_score_fetched_at_most_every_15_minutes(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  http: AiohttpClientMocker,
+) -> None:
+  """Polls reuse the sleep score until 15 minutes have passed."""
+  _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  assert len(sleep_score_calls(http)) == 2
+
+  await coordinator.async_refresh()
+  assert len(sleep_score_calls(http)) == 2
+
+  coordinator.sleep_score_fetched_at -= timedelta(minutes=15)
+  await coordinator.async_refresh()
+  assert len(sleep_score_calls(http)) == 4
+
+
+async def test_sleep_score_kept_when_fetch_fails(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+) -> None:
+  """A failed sleep score fetch keeps the last scores and the rest working."""
+  _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  coordinator.sleep_score_fetched_at -= timedelta(minutes=15)
+
+  with patch.object(
+    coordinator.api, 'fetch_sleep_score', side_effect=ClientError
+  ):
+    await coordinator.async_refresh()
+
+  assert coordinator.last_update_success
+  assert coordinator.data['sleep_score'] == {'left': 92, 'right': 92}

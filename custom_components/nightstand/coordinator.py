@@ -18,7 +18,7 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .api import FreeSleepAPI
-from .constants import PodSide
+from .constants import SLEEP_SCORE_INTERVAL_S, PodSide
 from .logger import log
 
 
@@ -30,6 +30,7 @@ class PodState(TypedDict):
   status: dict[str, Any]
   vitals: dict[PodSide, Any]
   presence: dict[PodSide, Any]
+  sleep_score: dict[PodSide, int | None]
 
 
 class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
@@ -61,6 +62,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     self.api = api
     self.presence_false_since: dict[PodSide, datetime] = {}
     self.ws_connected = False
+    self.sleep_score_fetched_at: datetime | None = None
     self._event_listeners: list[Callable[[str, dict[str, Any]], None]] = []
 
   def _track_presence(self, side: PodSide, present: bool) -> None:
@@ -191,7 +193,34 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       status=status,
       vitals=vitals_dict,
       presence=presence_dict,
+      sleep_score=await self._fetch_sleep_score(),
     )
+
+  async def _fetch_sleep_score(self) -> dict[PodSide, int | None]:
+    """Return the sleep scores, fetched at most every 15 minutes."""
+    previous: dict[PodSide, int | None] = (
+      self.data['sleep_score'] if self.data else {'left': None, 'right': None}
+    )
+    now = datetime.now(UTC)
+    if (
+      self.sleep_score_fetched_at
+      and now - self.sleep_score_fetched_at
+      < timedelta(seconds=SLEEP_SCORE_INTERVAL_S)
+    ):
+      return previous
+
+    self.sleep_score_fetched_at = now
+    try:
+      left, right = await gather(
+        self.api.fetch_sleep_score('left'),
+        self.api.fetch_sleep_score('right'),
+      )
+    except (TimeoutError, ClientError) as error:
+      # The score changes daily, so a failed fetch keeps the last one.
+      log.warning(f'Could not fetch the sleep score: {error}')
+      return previous
+
+    return {'left': left, 'right': right}
 
   def is_vitals_valid(self, side: PodSide, grace_minutes: int = 5) -> bool:
     """

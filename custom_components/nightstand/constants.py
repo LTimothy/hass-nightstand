@@ -10,6 +10,8 @@ SERVICES_ENDPOINT: Final = '/api/services'
 SETTINGS_ENDPOINT: Final = '/api/settings'
 VITALS_SUMMARY_ENDPOINT: Final = '/api/metrics/vitals/summary'
 PRESENCE_ENDPOINT: Final = '/api/metrics/presence'
+SLEEP_ENDPOINT: Final = '/api/metrics/sleep'
+SLEEP_SCORE_ENDPOINT: Final = '/api/metrics/sleep-score'
 EVENTS_ENDPOINT: Final = '/ws/events'
 
 HELLO_TIMEOUT_S: Final = 10
@@ -17,6 +19,9 @@ RECONNECT_MIN_S: Final = 1
 RECONNECT_MAX_S: Final = 30
 WS_HEARTBEAT_S: Final = 30
 LOG_ECHO_S: Final = 30
+SLEEP_SCORE_INTERVAL_S: Final = 15 * 60
+# The nightly analysis runs at noon, so a night can be a day old when scored.
+SLEEP_LOOKBACK_H: Final = 48
 
 EIGHT_SLEEP_MIN_TEMPERATURE_F: Final = 55
 EIGHT_SLEEP_MAX_TEMPERATURE_F: Final = 110

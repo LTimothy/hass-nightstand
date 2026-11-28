@@ -8,7 +8,7 @@ status and settings, as well as updating device configurations.
 from asyncio import Lock, timeout
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 from aiohttp import ClientResponse, ClientSession
 from yarl import URL
@@ -21,6 +21,9 @@ from .constants import (
   PRESENCE_ENDPOINT,
   SERVICES_ENDPOINT,
   SETTINGS_ENDPOINT,
+  SLEEP_ENDPOINT,
+  SLEEP_LOOKBACK_H,
+  SLEEP_SCORE_ENDPOINT,
   VITALS_SUMMARY_ENDPOINT,
   PodSide,
 )
@@ -169,6 +172,39 @@ class FreeSleepAPI:
     log.debug(f'Fetching presence data from device at "{url}".')
 
     return await self.get(url)
+
+  async def fetch_sleep_score(self, side: PodSide) -> int | None:
+    """
+    Fetch the score of the newest sleep record for a side.
+
+    :param side: The side of the pod ("left" or "right").
+    :return: The score, or None with no recent record or the score off.
+    """
+    start = datetime.now(UTC) - timedelta(hours=SLEEP_LOOKBACK_H)
+    records = cast(
+      'list[dict[str, Any]]',
+      await self.get(
+        f'{self.host}{SLEEP_ENDPOINT}',
+        params={
+          'side': side,
+          'startTime': start.strftime('%Y-%m-%dT%H:%M:%SZ'),
+        },
+      ),
+    )
+    if not records:
+      return None
+
+    # Records come oldest first.
+    night = records[-1]
+    score = await self.get(
+      f'{self.host}{SLEEP_SCORE_ENDPOINT}',
+      params={
+        'side': side,
+        'startTime': night['entered_bed_at'],
+        'endTime': night['left_bed_at'],
+      },
+    )
+    return score['score'] if score.get('active') else None
 
   async def fetch_hello(self) -> dict[str, Any]:
     """

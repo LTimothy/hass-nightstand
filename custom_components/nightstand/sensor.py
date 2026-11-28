@@ -93,6 +93,15 @@ POD_SIDE_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
     state_class=SensorStateClass.MEASUREMENT,
     get_value=lambda data: data['bed_temperature'],
   ),
+  FreeSleepSensorDescription(
+    name='Sleep score',
+    key='sleep_score',
+    translation_key='sleep_score',
+    entity_registry_enabled_default=False,
+    state_class=SensorStateClass.MEASUREMENT,
+    icon='mdi:sleep',
+    get_value=lambda data: data['sleep_score'],
+  ),
 )
 
 
