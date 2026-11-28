@@ -15,9 +15,6 @@ from homeassistant.components.sensor import (
   SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import (
-  PERCENTAGE,
-)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
@@ -49,15 +46,6 @@ POD_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
     icon='mdi:information',
     get_value=lambda data: data['status']['freeSleep']['version'],
   ),
-  FreeSleepSensorDescription(
-    name='WiFi Strength',
-    key='wifi_strength',
-    translation_key='wifi_strength',
-    native_unit_of_measurement=PERCENTAGE,
-    state_class=SensorStateClass.MEASUREMENT,
-    icon='mdi:wifi',
-    get_value=lambda data: data['status']['wifiStrength'],
-  ),
 )
 
 POD_SIDE_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
@@ -80,16 +68,6 @@ POD_SIDE_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
     icon='mdi:lungs',
     requires_presence=True,
     get_value=lambda data: data['vitals']['avgBreathingRate'],
-  ),
-  FreeSleepSensorDescription(
-    name='HRV',
-    key='hrv',
-    translation_key='hrv',
-    native_unit_of_measurement='ms',
-    state_class=SensorStateClass.MEASUREMENT,
-    icon='mdi:heart',
-    requires_presence=True,
-    get_value=lambda data: data['vitals']['avgHRV'],
   ),
 )
 

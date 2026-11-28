@@ -3,13 +3,6 @@
   list([
     dict({
       'device_class': None,
-      'entity_id': 'switch.pod_4_biometrics',
-      'original_name': 'Biometrics',
-      'translation_key': 'biometrics',
-      'unique_id': 'test_biometrics',
-    }),
-    dict({
-      'device_class': None,
       'entity_id': 'switch.pod_4_left_away_mode',
       'original_name': 'Away Mode',
       'translation_key': 'away_mode',

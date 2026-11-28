@@ -43,19 +43,15 @@ async def test_sensor_platform(
 VITALS_ENTITY_IDS = [
   'sensor.pod_4_left_heart_rate',
   'sensor.pod_4_left_respiration_rate',
-  'sensor.pod_4_left_hrv',
   'sensor.pod_4_right_heart_rate',
   'sensor.pod_4_right_respiration_rate',
-  'sensor.pod_4_right_hrv',
 ]
 
 VITALS_EXPECTED_VALUES = [
   ('sensor.pod_4_left_heart_rate', '50'),
   ('sensor.pod_4_left_respiration_rate', '14'),
-  ('sensor.pod_4_left_hrv', '40'),
   ('sensor.pod_4_right_heart_rate', '50'),
   ('sensor.pod_4_right_respiration_rate', '14'),
-  ('sensor.pod_4_right_hrv', '40'),
 ]
 
 

@@ -121,19 +121,6 @@ class Pod:
     data['status']['settings']['ledBrightness'] = brightness
     self.coordinator.async_set_updated_data(data)
 
-  async def set_biometrics(self, enabled: bool) -> None:
-    """
-    Enable or disable biometrics for the Free Sleep Pod device.
-
-    :param enabled: True to enable biometrics, False to disable.
-    """
-    json_data = {'biometrics': {'enabled': enabled}}
-    await self.api.update_services(json_data)
-
-    data = self.coordinator.data
-    data['services']['biometrics']['enabled'] = enabled
-    self.coordinator.async_set_updated_data(data)
-
   async def prime(self) -> None:
     """Prime the Free Sleep Pod device."""
     json_data = {'isPriming': True}

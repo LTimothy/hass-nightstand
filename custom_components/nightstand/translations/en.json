@@ -37,9 +37,6 @@
       }
     },
     "button": {
-      "biometrics": {
-        "name": "Biometrics"
-      },
       "prime": {
         "name": "Prime"
       },
@@ -72,17 +69,11 @@
       "heart_rate": {
         "name": "Heart Rate"
       },
-      "hrv": {
-        "name": "HRV"
-      },
       "respiratory_rate": {
         "name": "Respiratory Rate"
       },
       "version": {
         "name": "Version"
-      },
-      "wifi_strength": {
-        "name": "WiFi Strength"
       }
     },
     "switch": {
