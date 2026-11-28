@@ -14,6 +14,16 @@ Not affiliated with, endorsed by, or supported by Eight Sleep, Inc.
 
 ## Install
 
+On Home Assistant 2026.11 or newer:
+
+1. Under Settings > Marketplace, select Add from link and enter
+   `https://github.com/LTimothy/hass-nightstand`. Custom repositories need
+   the GitHub connection.
+2. Select Install. The Nightstand setup opens; enter the Pod's address with
+   its port, for example `http://10.0.0.5:3000`.
+
+On Home Assistant 2026.8 to 2026.10, with HACS:
+
 1. In HACS, open the menu, choose Custom repositories, and add
    `https://github.com/LTimothy/hass-nightstand` with the type Integration.
 2. Download Nightstand in HACS and restart Home Assistant.
@@ -25,9 +35,9 @@ Not affiliated with, endorsed by, or supported by Eight Sleep, Inc.
 One device for the Pod and one for each side of the bed.
 
 - Each side: temperature and power, away mode, pause schedule, presence,
-  bed temperature, heart rate, breathing rate (off by default), sleep score,
-  Got into bed and Got out of bed (off by default), the next alarm
-  scheduled, Missed alarm, Alarm ringing, Stop alarm and Snooze alarm
+  bed temperature, heart rate, breathing rate (off by default), sleep score
+  (off by default), Got into bed and Got out of bed (off by default), the
+  next alarm scheduled, Missed alarm, Alarm ringing, Stop alarm and Snooze alarm
   buttons, One-time alarm and a Clear one-time alarm button, and events for
   taps and, with a Pod 5 cover or hub, cover buttons
 - Pod: priming, water level, room temperature, LED brightness, daily priming
@@ -37,10 +47,12 @@ One device for the Pod and one for each side of the bed.
 Taps fires `double_tap`, `triple_tap` or `quad_tap`. Cover buttons fires
 `plus`, `minus` or `center`, with the number of clicks.
 
-Presence, heart rate, breathing rate, room and bed temperature, and cover
-button events need Biometrics turned on in Nightstand. Room and bed
-temperature are not reported by every Pod. Presence, room temperature and
-bed temperature are unknown when Nightstand has had no report for 5 minutes.
+Presence, heart rate, breathing rate, and room and bed temperature need
+Biometrics turned on in Nightstand. Cover button events need Biometrics, or
+Cover buttons or a center button action turned on in Nightstand; without
+Biometrics, presses arrive 15 to 25 seconds late. Room and bed temperature
+are not reported by every Pod. Presence, room temperature and bed
+temperature are unknown when Nightstand has had no report for 5 minutes.
 
 Sleep score is the 0 to 100 score of the newest sleep record that ended in
 the last 48 hours. Nightstand writes a night's record by noon, Pod time, and
@@ -77,9 +89,8 @@ is in progress.
   buttons event. Automate on one of them.
 - A tap or press made while the event stream is disconnected is not delivered
   later.
-- Pod status and presence are pushed as they change. Settings and vitals are
-  polled every 30 seconds, and so is everything else while the event stream
-  is down.
+- Pod status and presence are pushed as they change. Everything is also
+  polled every 30 seconds, apart from the sleep score and the release list.
 - Setting a temperature from Home Assistant counts as a change by hand, as
   in the Nightstand app: if that side's next scheduled change is within 3
   hours, its scheduled temperature changes are skipped for 12 hours, and a
