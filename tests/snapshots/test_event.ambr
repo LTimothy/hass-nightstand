@@ -3,6 +3,8 @@
   list([
     dict({
       'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
       'entity_id': 'event.pod_4_left_cover_buttons',
       'event_types': dict({
         <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
@@ -18,6 +20,8 @@
     }),
     dict({
       'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
       'entity_id': 'event.pod_4_left_taps',
       'event_types': dict({
         <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
@@ -33,6 +37,8 @@
     }),
     dict({
       'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
       'entity_id': 'event.pod_4_right_cover_buttons',
       'event_types': dict({
         <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
@@ -48,6 +54,8 @@
     }),
     dict({
       'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
       'entity_id': 'event.pod_4_right_taps',
       'event_types': dict({
         <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([

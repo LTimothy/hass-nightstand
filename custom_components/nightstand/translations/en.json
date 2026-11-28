@@ -25,71 +25,12 @@
     }
   },
   "entity": {
-    "binary_sensor": {
-      "presence": {
-        "name": "Presence"
-      },
-      "priming": {
-        "name": "Priming"
-      },
-      "water_level": {
-        "name": "Water Level"
-      }
-    },
-    "button": {
-      "prime": {
-        "name": "Prime"
-      },
-      "reboot": {
-        "name": "Reboot"
-      },
-      "stop_alarm": {
-        "name": "Stop alarm"
-      }
-    },
-    "climate": {
-      "temperature": {
-        "name": "Temperature"
-      }
-    },
     "event": {
       "cover_buttons": {
         "name": "Cover buttons"
       },
       "taps": {
         "name": "Taps"
-      }
-    },
-    "number": {
-      "led_brightness": {
-        "name": "LED Brightness"
-      }
-    },
-    "sensor": {
-      "heart_rate": {
-        "name": "Heart Rate"
-      },
-      "respiratory_rate": {
-        "name": "Respiratory Rate"
-      },
-      "version": {
-        "name": "Version"
-      }
-    },
-    "switch": {
-      "away_mode": {
-        "name": "Away Mode"
-      },
-      "prime_daily": {
-        "name": "Prime Daily"
-      },
-      "reboot_daily": {
-        "name": "Reboot Daily"
-      }
-    },
-    "time": {
-      "prime_daily_time": {
-        "name": "Prime Daily Time"
       }
     }
   }

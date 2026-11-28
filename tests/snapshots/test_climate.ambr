@@ -3,6 +3,8 @@
   list([
     dict({
       'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
       'entity_id': 'climate.pod_4_left_temperature',
       'original_name': 'Temperature',
       'translation_key': 'temperature',
@@ -10,6 +12,8 @@
     }),
     dict({
       'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
       'entity_id': 'climate.pod_4_right_temperature',
       'original_name': 'Temperature',
       'translation_key': 'temperature',

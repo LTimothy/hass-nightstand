@@ -3,6 +3,8 @@
   list([
     dict({
       'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
       'entity_id': 'binary_sensor.pod_4_left_presence',
       'original_name': 'Presence',
       'translation_key': 'presence',
@@ -10,6 +12,8 @@
     }),
     dict({
       'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
       'entity_id': 'binary_sensor.pod_4_priming',
       'original_name': 'Priming',
       'translation_key': 'priming',
@@ -17,6 +21,8 @@
     }),
     dict({
       'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
       'entity_id': 'binary_sensor.pod_4_right_presence',
       'original_name': 'Presence',
       'translation_key': 'presence',
@@ -24,8 +30,10 @@
     }),
     dict({
       'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
       'entity_id': 'binary_sensor.pod_4_water_level',
-      'original_name': 'Water Level',
+      'original_name': 'Water level',
       'translation_key': 'water_level',
       'unique_id': 'test_water_level',
     }),

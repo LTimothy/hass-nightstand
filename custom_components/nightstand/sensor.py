@@ -15,6 +15,7 @@ from homeassistant.components.sensor import (
   SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
@@ -41,6 +42,7 @@ class FreeSleepSensorDescription(SensorEntityDescription):
 POD_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
   FreeSleepSensorDescription(
     name='Version',
+    entity_category=EntityCategory.DIAGNOSTIC,
     key='version',
     translation_key='version',
     icon='mdi:information',
@@ -50,7 +52,7 @@ POD_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
 
 POD_SIDE_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
   FreeSleepSensorDescription(
-    name='Heart Rate',
+    name='Heart rate',
     key='heart_rate',
     translation_key='heart_rate',
     native_unit_of_measurement='bpm',
@@ -60,9 +62,10 @@ POD_SIDE_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
     get_value=lambda data: data['vitals']['avgHeartRate'],
   ),
   FreeSleepSensorDescription(
-    name='Respiration Rate',
-    key='respiration_rate',
-    translation_key='respiration_rate',
+    name='Breathing rate',
+    key='breathing_rate',
+    translation_key='breathing_rate',
+    entity_registry_enabled_default=False,
     native_unit_of_measurement='breaths/min',
     state_class=SensorStateClass.MEASUREMENT,
     icon='mdi:lungs',

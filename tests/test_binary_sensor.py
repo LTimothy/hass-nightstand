@@ -40,6 +40,8 @@ async def test_binary_sensor_platform(
         'translation_key': entry.translation_key,
         'device_class': entry.device_class,
         'original_name': entry.original_name,
+        'entity_category': entry.entity_category,
+        'disabled_by': entry.disabled_by,
       }
       for entry in registry.entities.values()
       if entry.config_entry_id == integration.entry_id
@@ -85,7 +87,7 @@ async def test_binary_sensor_water_level(
 
   assert isinstance(binary_sensor, State)
   assert binary_sensor.state == 'off'
-  assert binary_sensor.attributes.get('friendly_name') == 'Pod 4 Water Level'
+  assert binary_sensor.attributes.get('friendly_name') == 'Pod 4 Water level'
   assert binary_sensor.attributes.get('icon') == 'mdi:water-check'
 
   _pod, coordinator = hass.data[DOMAIN][integration.entry_id]

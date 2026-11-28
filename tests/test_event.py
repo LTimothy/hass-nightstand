@@ -30,6 +30,8 @@ async def test_event_platform(
         'device_class': entry.device_class,
         'original_device_class': entry.original_device_class,
         'original_name': entry.original_name,
+        'entity_category': entry.entity_category,
+        'disabled_by': entry.disabled_by,
         'event_types': entry.capabilities,
       }
       for entry in registry.entities.values()

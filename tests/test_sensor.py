@@ -29,6 +29,8 @@ async def test_sensor_platform(
         'translation_key': entry.translation_key,
         'device_class': entry.device_class,
         'original_name': entry.original_name,
+        'entity_category': entry.entity_category,
+        'disabled_by': entry.disabled_by,
       }
       for entry in registry.entities.values()
       if entry.config_entry_id == integration.entry_id
@@ -42,16 +44,12 @@ async def test_sensor_platform(
 
 VITALS_ENTITY_IDS = [
   'sensor.pod_4_left_heart_rate',
-  'sensor.pod_4_left_respiration_rate',
   'sensor.pod_4_right_heart_rate',
-  'sensor.pod_4_right_respiration_rate',
 ]
 
 VITALS_EXPECTED_VALUES = [
   ('sensor.pod_4_left_heart_rate', '50'),
-  ('sensor.pod_4_left_respiration_rate', '14'),
   ('sensor.pod_4_right_heart_rate', '50'),
-  ('sensor.pod_4_right_respiration_rate', '14'),
 ]
 
 
@@ -128,3 +126,15 @@ async def test_vitals_sensors_unknown_when_zero(
   sensor = hass.states.get('sensor.pod_4_left_heart_rate')
   assert isinstance(sensor, State)
   assert sensor.state == 'unknown'
+
+
+async def test_breathing_rate_off_by_default(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,  # noqa: ARG001
+) -> None:
+  """Breathing rate is registered but disabled until the user turns it on."""
+  registry = entity_registry.async_get(hass)
+  entry = registry.async_get('sensor.pod_4_left_breathing_rate')
+
+  assert entry is not None
+  assert entry.disabled_by is entity_registry.RegistryEntryDisabler.INTEGRATION

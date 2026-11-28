@@ -12,6 +12,7 @@ from typing import Any
 
 from homeassistant.components.time import TimeEntity, TimeEntityDescription
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import (
@@ -34,7 +35,8 @@ class FreeSleepTimeDescription(TimeEntityDescription):
 
 POD_TIMES: tuple[FreeSleepTimeDescription, ...] = (
   FreeSleepTimeDescription(
-    name='Prime Daily Time',
+    name='Prime time',
+    entity_category=EntityCategory.CONFIG,
     key='prime_daily_time',
     translation_key='prime_daily_time',
     get_value=lambda data: data['settings']['primePodDaily']['time'],

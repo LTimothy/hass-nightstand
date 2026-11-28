@@ -23,6 +23,8 @@ async def test_climate_platform(
         'translation_key': entry.translation_key,
         'device_class': entry.device_class,
         'original_name': entry.original_name,
+        'entity_category': entry.entity_category,
+        'disabled_by': entry.disabled_by,
       }
       for entry in registry.entities.values()
       if entry.config_entry_id == integration.entry_id

@@ -15,9 +15,7 @@ from homeassistant.components.number import (
   NumberMode,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import (
-  PERCENTAGE,
-)
+from homeassistant.const import PERCENTAGE, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
@@ -42,7 +40,8 @@ class FreeSleepNumberDescription(NumberEntityDescription):
 
 POD_SENSORS: tuple[FreeSleepNumberDescription, ...] = (
   FreeSleepNumberDescription(
-    name='LED Brightness',
+    name='LED brightness',
+    entity_category=EntityCategory.CONFIG,
     key='led_brightness',
     translation_key='led_brightness',
     mode=NumberMode.SLIDER,

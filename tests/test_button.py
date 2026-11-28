@@ -33,6 +33,8 @@ async def test_button_platform(
         'translation_key': entry.translation_key,
         'device_class': entry.device_class,
         'original_name': entry.original_name,
+        'entity_category': entry.entity_category,
+        'disabled_by': entry.disabled_by,
       }
       for entry in registry.entities.values()
       if entry.config_entry_id == integration.entry_id
@@ -51,12 +53,12 @@ async def test_button_prime(
   url: Url,
   assert_post: AssertPost,
 ) -> None:
-  """Test `button.pod_4_prime`."""
-  button = hass.states.get('button.pod_4_prime')
+  """Test `button.pod_4_prime_now`."""
+  button = hass.states.get('button.pod_4_prime_now')
 
   assert button is not None
   assert button.state == 'unknown'
-  assert button.attributes.get('friendly_name') == 'Pod 4 Prime'
+  assert button.attributes.get('friendly_name') == 'Pod 4 Prime now'
   assert button.attributes.get('icon') == 'mdi:water-pump'
 
   http.post(
@@ -69,7 +71,7 @@ async def test_button_prime(
     BUTTON_DOMAIN,
     SERVICE_PRESS,
     {
-      ATTR_ENTITY_ID: 'button.pod_4_prime',
+      ATTR_ENTITY_ID: 'button.pod_4_prime_now',
     },
     blocking=True,
   )
@@ -83,20 +85,20 @@ async def test_button_prime(
   )
 
 
-async def test_button_reboot(
+async def test_button_restart(
   hass: HomeAssistant,
   integration: MockConfigEntry,  # noqa: ARG001
   http: AiohttpClientMocker,
   url: Url,
   assert_post: AssertPost,
 ) -> None:
-  """Test `button.pod_4_reboot`."""
-  button = hass.states.get('button.pod_4_reboot')
+  """Test `button.pod_4_restart`."""
+  button = hass.states.get('button.pod_4_restart')
 
   assert button is not None
   assert button.state == 'unknown'
-  assert button.attributes.get('friendly_name') == 'Pod 4 Reboot'
-  assert button.attributes.get('icon') == 'mdi:restart'
+  assert button.attributes.get('friendly_name') == 'Pod 4 Restart'
+  assert button.attributes.get('device_class') == 'restart'
 
   http.post(
     url(JOBS_ENDPOINT),
@@ -108,7 +110,7 @@ async def test_button_reboot(
     BUTTON_DOMAIN,
     SERVICE_PRESS,
     {
-      ATTR_ENTITY_ID: 'button.pod_4_reboot',
+      ATTR_ENTITY_ID: 'button.pod_4_restart',
     },
     blocking=True,
   )

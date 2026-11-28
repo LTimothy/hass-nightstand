@@ -49,7 +49,7 @@ POD_BINARY_SENSORS: tuple[FreeSleepBinarySensorDescription, ...] = (
     get_value=lambda data: data['status']['isPriming'],
   ),
   FreeSleepBinarySensorDescription(
-    name='Water Level',
+    name='Water level',
     key='water_level',
     translation_key='water_level',
     device_class=BinarySensorDeviceClass.PROBLEM,

@@ -9,10 +9,12 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from homeassistant.components.button import (
+  ButtonDeviceClass,
   ButtonEntity,
   ButtonEntityDescription,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import (
@@ -41,17 +43,19 @@ class FreeSleepButtonDescription(ButtonEntityDescription):
 
 POD_BUTTONS: tuple[FreeSleepButtonDescription, ...] = (
   FreeSleepButtonDescription(
-    name='Prime',
+    name='Prime now',
     key='prime',
     translation_key='prime',
     icon='mdi:water-pump',
+    entity_category=EntityCategory.CONFIG,
     handle=lambda pod: pod.prime(),
   ),
   FreeSleepButtonDescription(
-    name='Reboot',
-    key='reboot',
-    translation_key='reboot',
-    icon='mdi:restart',
+    name='Restart',
+    key='restart',
+    translation_key='restart',
+    device_class=ButtonDeviceClass.RESTART,
+    entity_category=EntityCategory.CONFIG,
     handle=lambda pod: pod.reboot(),
   ),
 )

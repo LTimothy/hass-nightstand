@@ -15,6 +15,7 @@ from homeassistant.components.switch import (
   SwitchEntityDescription,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import (
@@ -77,7 +78,8 @@ class FreeSleepSideSwitchDescription(FreeSleepSwitchDescription):
 
 POD_SWITCHES: tuple[FreeSleepSwitchDescription, ...] = (
   FreeSleepSwitchDescription(
-    name='Prime Daily',
+    name='Prime daily',
+    entity_category=EntityCategory.CONFIG,
     key='prime_daily',
     translation_key='prime_daily',
     device_class=SwitchDeviceClass.SWITCH,
@@ -87,9 +89,10 @@ POD_SWITCHES: tuple[FreeSleepSwitchDescription, ...] = (
     set_value=lambda pod, value: pod.set_prime_daily(value),
   ),
   FreeSleepSwitchDescription(
-    name='Reboot Daily',
-    key='reboot_daily',
-    translation_key='reboot_daily',
+    name='Restart before priming',
+    key='restart_before_priming',
+    translation_key='restart_before_priming',
+    entity_category=EntityCategory.CONFIG,
     device_class=SwitchDeviceClass.SWITCH,
     on_icon='mdi:restart',
     off_icon='mdi:restart-off',
@@ -100,7 +103,7 @@ POD_SWITCHES: tuple[FreeSleepSwitchDescription, ...] = (
 
 POD_SIDE_SWITCHES: tuple[FreeSleepSideSwitchDescription, ...] = (
   FreeSleepSideSwitchDescription(
-    name='Away Mode',
+    name='Away mode',
     key='away_mode',
     translation_key='away_mode',
     device_class=SwitchDeviceClass.SWITCH,

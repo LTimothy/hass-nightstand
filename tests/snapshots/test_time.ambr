@@ -3,8 +3,10 @@
   list([
     dict({
       'device_class': None,
-      'entity_id': 'time.pod_4_prime_daily_time',
-      'original_name': 'Prime Daily Time',
+      'disabled_by': None,
+      'entity_category': <EntityCategory.CONFIG: 'config'>,
+      'entity_id': 'time.pod_4_prime_time',
+      'original_name': 'Prime time',
       'translation_key': 'prime_daily_time',
       'unique_id': 'test_prime_daily_time',
     }),

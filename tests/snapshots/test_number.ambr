@@ -3,8 +3,10 @@
   list([
     dict({
       'device_class': None,
+      'disabled_by': None,
+      'entity_category': <EntityCategory.CONFIG: 'config'>,
       'entity_id': 'number.pod_4_led_brightness',
-      'original_name': 'LED Brightness',
+      'original_name': 'LED brightness',
       'translation_key': 'led_brightness',
       'unique_id': 'test_led_brightness',
     }),
