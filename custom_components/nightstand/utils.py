@@ -1,6 +1,6 @@
 """Utility functions used in the Free Sleep integration."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -73,3 +73,8 @@ def is_presence_fresh(presence: dict[str, Any], now: datetime) -> bool:
   """
   at = dt_util.parse_datetime(presence.get('lastUpdatedAt') or '')
   return at is not None and now - at <= timedelta(seconds=PRESENCE_STALE_S)
+
+
+def one_off_alarms_on(data: Mapping[str, Any]) -> bool:
+  """Return whether the One-time alarm feature is on in Nightstand."""
+  return bool(data['settings'].get('features', {}).get('oneOffAlarms'))

@@ -151,6 +151,13 @@ def mock_settings() -> dict[str, Any]:
         'alarm': {'disabled': False, 'timeOverride': '', 'expiresAt': ''},
         'pause': {'active': False, 'expiresAt': ''},
       },
+      'oneOffAlarm': {
+        'enabled': False,
+        'fireAt': '',
+        'vibrationIntensity': 100,
+        'vibrationPattern': 'rise',
+        'duration': 30,
+      },
       'taps': {
         'doubleTap': {
           'type': 'temperature',
@@ -178,6 +185,13 @@ def mock_settings() -> dict[str, Any]:
         'alarm': {'disabled': False, 'timeOverride': '', 'expiresAt': ''},
         'pause': {'active': False, 'expiresAt': ''},
       },
+      'oneOffAlarm': {
+        'enabled': False,
+        'fireAt': '',
+        'vibrationIntensity': 100,
+        'vibrationPattern': 'rise',
+        'duration': 30,
+      },
       'taps': {
         'doubleTap': {
           'type': 'temperature',
@@ -198,6 +212,8 @@ def mock_settings() -> dict[str, Any]:
       },
     },
     'primePodDaily': {'enabled': True, 'time': '14:00'},
+    'updateChannel': 'stable',
+    'features': {'sleepScore': True, 'oneOffAlarms': True},
   }
 
 

@@ -287,6 +287,29 @@ class Side:
     )
     self.coordinator.async_set_updated_data(data)
 
+  async def set_one_off_alarm(self, fire_at: datetime | None) -> None:
+    """
+    Set this side's one-time alarm, or clear it.
+
+    :param fire_at: When the alarm rings, or None to clear it.
+    """
+    alarm: dict[str, Any] = {'enabled': False}
+    if fire_at is not None:
+      if fire_at <= dt_util.utcnow():
+        raise HomeAssistantError('Pick a time in the future.')  # noqa: TRY003
+      zone = dt_util.get_time_zone(
+        self.coordinator.data['settings'].get('timeZone') or 'UTC'
+      )
+      alarm = {
+        'enabled': True,
+        'fireAt': fire_at.astimezone(zone).isoformat(timespec='seconds'),
+      }
+    await self.pod.api.update_settings({self.type: {'oneOffAlarm': alarm}})
+
+    data = self.coordinator.data
+    data['settings'][self.type].setdefault('oneOffAlarm', {}).update(alarm)
+    self.coordinator.async_set_updated_data(data)
+
   async def set_away_mode(self, enabled: bool) -> None:
     """
     Enable or disable away mode for this side of the Free Sleep Pod device.

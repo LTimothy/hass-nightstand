@@ -5,8 +5,9 @@ This module is loaded automatically by Home Assistant to set up button entities
 for the Free Sleep Pod integration.
 """
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
 from homeassistant.components.button import (
   ButtonDeviceClass,
@@ -24,6 +25,7 @@ from homeassistant.helpers.update_coordinator import (
 
 from .constants import DOMAIN
 from .pod import Pod, Side
+from .utils import one_off_alarms_on
 
 
 @dataclass(frozen=True)
@@ -68,6 +70,7 @@ class FreeSleepSideButtonDescription(ButtonEntityDescription):
   name: str
 
   handle: Callable[[Side], Awaitable[None]] | None = None
+  is_available: Callable[[Mapping[str, Any]], bool] | None = None
 
 
 SIDE_BUTTONS: tuple[FreeSleepSideButtonDescription, ...] = (
@@ -77,6 +80,14 @@ SIDE_BUTTONS: tuple[FreeSleepSideButtonDescription, ...] = (
     translation_key='stop_alarm',
     icon='mdi:alarm-off',
     handle=lambda side: side.stop_alarm(),
+  ),
+  FreeSleepSideButtonDescription(
+    name='Clear one-time alarm',
+    key='clear_one_off_alarm',
+    translation_key='clear_one_off_alarm',
+    icon='mdi:alarm-off',
+    handle=lambda side: side.set_one_off_alarm(None),
+    is_available=one_off_alarms_on,
   ),
 )
 
@@ -184,6 +195,14 @@ class FreeSleepSideButton(CoordinatorEntity, ButtonEntity):
   def device_info(self) -> dict:
     """Return device information for the side this button belongs to."""
     return self.side.device_info
+
+  @property
+  def available(self) -> bool:
+    """Return whether the feature behind this button is on."""
+    is_available = self.entity_description.is_available
+    return super().available and (
+      is_available is None or is_available(self.coordinator.data)
+    )
 
   async def async_press(self) -> None:
     """Handle the button press action."""
