@@ -69,7 +69,6 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
 
     self.api = api
     self.presence_false_since: dict[PodSide, datetime] = {}
-    self.ws_connected = False
     self.sleep_score_fetched_at: datetime | None = None
     self.releases_due_at: datetime | None = None
     self._event_listeners: list[Callable[[str, dict[str, Any]], None]] = []

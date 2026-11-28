@@ -1,6 +1,7 @@
 """Tests for the event stream listener and the poll fallback."""
 
 import asyncio
+import logging
 from collections.abc import Callable, Generator
 from datetime import timedelta
 from typing import Any
@@ -330,9 +331,10 @@ async def test_failed_refresh_after_hello_retries(
   hass: HomeAssistant,
   pushed_integration: MockConfigEntry,  # noqa: ARG001
   fake_pod: FakePod,
+  caplog: pytest.LogCaptureFixture,
 ) -> None:
   """A failed refresh after the hello reconnects instead of using stale data."""
-  coordinator = coordinator_of(hass)
+  caplog.set_level(logging.INFO, logger='custom_components.nightstand')
   fetches = fake_pod.gets.count(SETTINGS)
   await fake_pod.drop()
   fake_pod.rest[STATUS]['left']['isOn'] = False
@@ -342,11 +344,11 @@ async def test_failed_refresh_after_hello_retries(
     lambda: fake_pod.opened >= 2
     and fake_pod.gets.count(SETTINGS) >= fetches + 2
   )
-  await until(lambda: coordinator.ws_connected or fake_pod.opened >= 3)
+  await until(lambda: fake_pod.opened >= 3)
   fake_pod.rest[SETTINGS] = settings
 
   def left_state() -> str | None:
     state = hass.states.get('climate.pod_4_left_side_temperature')
     return state.state if state else None
 
-  await until(lambda: left_state() == 'off' and coordinator.ws_connected)
+  await until(lambda: left_state() == 'off' and 'is back' in caplog.text)
