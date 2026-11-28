@@ -166,6 +166,8 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       # Home Assistant logs the first failure and the recovery.
       message = f'Could not fetch data from "{self.api.host}": {error!r}'
       raise UpdateFailed(message) from error
+    sleep_score, sleep_record = await self._fetch_sleep_score()
+    releases = await self._fetch_releases()
 
     # A status frame merged during the fetches is newer than the poll.
     if self.data and self.data['status'] is not before:
@@ -184,7 +186,6 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     for side in get_args(PodSide):
       self._track_presence(side, bool(presence_dict[side].get('present')))
 
-    sleep_score, sleep_record = await self._fetch_sleep_score()
     return PodState(
       services=services,
       settings=settings,
@@ -194,7 +195,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       sleep_score=sleep_score,
       sleep_record=sleep_record,
       next_alarm=next_alarm,
-      releases=await self._fetch_releases(),
+      releases=releases,
       missed_alarms=missed_alarms,
     )
 

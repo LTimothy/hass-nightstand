@@ -289,6 +289,34 @@ async def test_status_frame_during_poll_survives(
   assert coordinator.data['status']['wifiStrength'] == 1
 
 
+async def test_status_frame_during_release_fetch_survives(
+  hass: HomeAssistant,
+  pushed_integration: MockConfigEntry,  # noqa: ARG001
+  fake_pod: FakePod,
+) -> None:
+  """A device-status frame merged while the release list loads is kept."""
+  coordinator = coordinator_of(hass)
+  coordinator.releases_due_at = None
+  entered = asyncio.Event()
+  gate = asyncio.Event()
+  fetch_releases = coordinator.api.fetch_releases
+
+  async def held() -> list[Any]:
+    entered.set()
+    await gate.wait()
+    return await fetch_releases()
+
+  with patch.object(coordinator.api, 'fetch_releases', held):
+    task = hass.async_create_task(coordinator.async_refresh())
+    await entered.wait()
+    await fake_pod.push('device-status', {'wifiStrength': 1})
+    await fake_pod.settle()
+    gate.set()
+    await task
+
+  assert coordinator.data['status']['wifiStrength'] == 1
+
+
 @pytest.fixture
 def no_heartbeat() -> Generator[None]:
   """Turn off the client heartbeat."""
