@@ -64,7 +64,7 @@ async def test_status_frame_updates_climate(
   )
   await fake_pod.settle()
 
-  state = hass.states.get('climate.pod_4_left_temperature')
+  state = hass.states.get('climate.pod_4_left_side_temperature')
   assert state is not None
   assert state.attributes['temperature'] == 90
   assert fake_pod.gets.count(STATUS) == fetches
@@ -79,7 +79,7 @@ async def test_presence_frame_updates_binary_sensor(
   await fake_pod.push('presence', {'side': 'left', 'present': True})
   await fake_pod.settle()
 
-  state = hass.states.get('binary_sensor.pod_4_left_presence')
+  state = hass.states.get('binary_sensor.pod_4_left_side_presence')
   assert state is not None
   assert state.state == 'on'
 
@@ -148,7 +148,7 @@ async def test_reconnect_fetches_fresh_status(
   fake_pod.rest[STATUS]['left']['isOn'] = False
   await fake_pod.wait_connected(2)
 
-  state = hass.states.get('climate.pod_4_left_temperature')
+  state = hass.states.get('climate.pod_4_left_side_temperature')
   assert state is not None
   assert state.state == 'off'
   # One fetch when the socket closes, one after the new hello.
@@ -176,7 +176,7 @@ async def test_poll_fallback_while_socket_down(
   await hass.config_entries.async_setup(entry.entry_id)
   await hass.async_block_till_done()
 
-  state = hass.states.get('climate.pod_4_left_temperature')
+  state = hass.states.get('climate.pod_4_left_side_temperature')
   assert state is not None
   assert state.state != 'unavailable'
   # Let the refresh after the refused socket finish, so a tick does not time
@@ -220,7 +220,7 @@ async def test_bad_frames_are_ignored(
 
   await fake_pod.push('presence', {'side': 'left', 'present': True})
   await fake_pod.settle()
-  state = hass.states.get('binary_sensor.pod_4_left_presence')
+  state = hass.states.get('binary_sensor.pod_4_left_side_presence')
   assert state is not None
   assert state.state == 'on'
 
@@ -316,7 +316,7 @@ async def test_failed_refresh_after_hello_retries(
   fake_pod.rest[SETTINGS] = settings
 
   def left_state() -> str | None:
-    state = hass.states.get('climate.pod_4_left_temperature')
+    state = hass.states.get('climate.pod_4_left_side_temperature')
     return state.state if state else None
 
   await until(lambda: left_state() == 'off' and coordinator.ws_connected)

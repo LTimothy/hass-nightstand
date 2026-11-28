@@ -67,6 +67,7 @@ class Pod:
       'name': self.name,
       'manufacturer': self.manufacturer,
       'model': self.model,
+      'configuration_url': self.host,
     }
 
   async def set_prime_daily(self, enabled: bool) -> None:
@@ -158,7 +159,8 @@ class Side:
     self.pod = pod
     self.type = side
     self.id = f'{pod.id}_{side}'
-    self.name = f'{pod.model} {coordinator.data["settings"][side]["name"]}'
+    # By physical side, since the person's name moves on Swap sides.
+    self.name = f'{pod.model} {side} side'
 
   @property
   def device_info(self) -> dict:

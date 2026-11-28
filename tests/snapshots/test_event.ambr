@@ -5,7 +5,7 @@
       'device_class': None,
       'disabled_by': None,
       'entity_category': None,
-      'entity_id': 'event.pod_4_left_cover_buttons',
+      'entity_id': 'event.pod_4_left_side_cover_buttons',
       'event_types': dict({
         <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
           'plus',
@@ -22,7 +22,7 @@
       'device_class': None,
       'disabled_by': None,
       'entity_category': None,
-      'entity_id': 'event.pod_4_left_taps',
+      'entity_id': 'event.pod_4_left_side_taps',
       'event_types': dict({
         <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
           'double_tap',
@@ -39,7 +39,7 @@
       'device_class': None,
       'disabled_by': None,
       'entity_category': None,
-      'entity_id': 'event.pod_4_right_cover_buttons',
+      'entity_id': 'event.pod_4_right_side_cover_buttons',
       'event_types': dict({
         <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
           'plus',
@@ -56,7 +56,7 @@
       'device_class': None,
       'disabled_by': None,
       'entity_category': None,
-      'entity_id': 'event.pod_4_right_taps',
+      'entity_id': 'event.pod_4_right_side_taps',
       'event_types': dict({
         <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
           'double_tap',

@@ -2,6 +2,7 @@
 # name: test_device_registry_snapshot
   list([
     dict({
+      'configuration_url': 'http://example.com',
       'identifiers': list([
         tuple(
           'nightstand',
@@ -14,6 +15,7 @@
       'via_device': None,
     }),
     dict({
+      'configuration_url': None,
       'identifiers': list([
         tuple(
           'nightstand',
@@ -22,10 +24,11 @@
       ]),
       'manufacturer': 'Eight Sleep',
       'model': 'Pod 4',
-      'name': 'Pod 4 Left',
+      'name': 'Pod 4 left side',
       'via_device': 'Pod 4',
     }),
     dict({
+      'configuration_url': None,
       'identifiers': list([
         tuple(
           'nightstand',
@@ -34,7 +37,7 @@
       ]),
       'manufacturer': 'Eight Sleep',
       'model': 'Pod 4',
-      'name': 'Pod 4 Right',
+      'name': 'Pod 4 right side',
       'via_device': 'Pod 4',
     }),
   ])

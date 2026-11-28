@@ -69,6 +69,7 @@ async def test_device_registry_snapshot(
         'name': device.name,
         'manufacturer': device.manufacturer,
         'model': device.model,
+        'configuration_url': device.configuration_url,
         'identifiers': sorted(device.identifiers),
         'via_device': via.name
         if device.via_device_id

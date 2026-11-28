@@ -108,20 +108,24 @@ async def test_binary_sensor_side_presence(
   integration: MockConfigEntry,
 ) -> None:
   """
-  Test `binary_sensor.pod_4_left_presence` and
-  `binary_sensor.pod_4_right_presence`.
+  Test `binary_sensor.pod_4_left_side_presence` and
+  `binary_sensor.pod_4_right_side_presence`.
   """
-  left_sensor = hass.states.get('binary_sensor.pod_4_left_presence')
-  right_sensor = hass.states.get('binary_sensor.pod_4_right_presence')
+  left_sensor = hass.states.get('binary_sensor.pod_4_left_side_presence')
+  right_sensor = hass.states.get('binary_sensor.pod_4_right_side_presence')
 
   assert isinstance(left_sensor, State)
   assert left_sensor.state == 'off'
-  assert left_sensor.attributes.get('friendly_name') == 'Pod 4 Left Presence'
+  assert (
+    left_sensor.attributes.get('friendly_name') == 'Pod 4 left side Presence'
+  )
   assert left_sensor.attributes.get('icon') == 'mdi:bed-empty'
 
   assert isinstance(right_sensor, State)
   assert right_sensor.state == 'off'
-  assert right_sensor.attributes.get('friendly_name') == 'Pod 4 Right Presence'
+  assert (
+    right_sensor.attributes.get('friendly_name') == 'Pod 4 right side Presence'
+  )
   assert right_sensor.attributes.get('icon') == 'mdi:bed-empty'
 
   _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
@@ -132,8 +136,8 @@ async def test_binary_sensor_side_presence(
   coordinator.async_set_updated_data(new_data)
   await hass.async_block_till_done()
 
-  left_sensor = hass.states.get('binary_sensor.pod_4_left_presence')
-  right_sensor = hass.states.get('binary_sensor.pod_4_right_presence')
+  left_sensor = hass.states.get('binary_sensor.pod_4_left_side_presence')
+  right_sensor = hass.states.get('binary_sensor.pod_4_right_side_presence')
 
   assert isinstance(left_sensor, State)
   assert left_sensor.state == 'on'
@@ -174,6 +178,6 @@ async def test_presence_unknown_without_biometrics(
   coordinator.async_set_updated_data(new_data)
   await hass.async_block_till_done()
 
-  sensor = hass.states.get('binary_sensor.pod_4_left_presence')
+  sensor = hass.states.get('binary_sensor.pod_4_left_side_presence')
   assert isinstance(sensor, State)
   assert sensor.state == 'unknown'

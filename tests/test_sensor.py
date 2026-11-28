@@ -43,13 +43,13 @@ async def test_sensor_platform(
 
 
 VITALS_ENTITY_IDS = [
-  'sensor.pod_4_left_heart_rate',
-  'sensor.pod_4_right_heart_rate',
+  'sensor.pod_4_left_side_heart_rate',
+  'sensor.pod_4_right_side_heart_rate',
 ]
 
 VITALS_EXPECTED_VALUES = [
-  ('sensor.pod_4_left_heart_rate', '50'),
-  ('sensor.pod_4_right_heart_rate', '50'),
+  ('sensor.pod_4_left_side_heart_rate', '50'),
+  ('sensor.pod_4_right_side_heart_rate', '50'),
 ]
 
 
@@ -123,7 +123,7 @@ async def test_vitals_sensors_unknown_when_zero(
   coordinator.async_set_updated_data(new_data)
   await hass.async_block_till_done()
 
-  sensor = hass.states.get('sensor.pod_4_left_heart_rate')
+  sensor = hass.states.get('sensor.pod_4_left_side_heart_rate')
   assert isinstance(sensor, State)
   assert sensor.state == 'unknown'
 
@@ -134,7 +134,7 @@ async def test_breathing_rate_off_by_default(
 ) -> None:
   """Breathing rate is registered but disabled until the user turns it on."""
   registry = entity_registry.async_get(hass)
-  entry = registry.async_get('sensor.pod_4_left_breathing_rate')
+  entry = registry.async_get('sensor.pod_4_left_side_breathing_rate')
 
   assert entry is not None
   assert entry.disabled_by is entity_registry.RegistryEntryDisabler.INTEGRATION

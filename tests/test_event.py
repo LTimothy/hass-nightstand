@@ -53,8 +53,8 @@ async def test_tap_event(
   await fake_pod.push('tap', {'side': 'left', 'gesture': 'doubleTap'})
   await fake_pod.settle()
 
-  left = hass.states.get('event.pod_4_left_taps')
-  right = hass.states.get('event.pod_4_right_taps')
+  left = hass.states.get('event.pod_4_left_side_taps')
+  right = hass.states.get('event.pod_4_right_side_taps')
   assert left is not None
   assert right is not None
   assert left.attributes['event_type'] == 'double_tap'
@@ -73,8 +73,8 @@ async def test_button_event(
   )
   await fake_pod.settle()
 
-  state = hass.states.get('event.pod_4_right_cover_buttons')
-  taps = hass.states.get('event.pod_4_right_taps')
+  state = hass.states.get('event.pod_4_right_side_cover_buttons')
+  taps = hass.states.get('event.pod_4_right_side_taps')
   assert state is not None
   assert taps is not None
   assert (
@@ -98,8 +98,8 @@ async def test_unknown_gesture_fires_nothing(
   )
   await fake_pod.settle()
 
-  taps = hass.states.get('event.pod_4_left_taps')
-  buttons = hass.states.get('event.pod_4_left_cover_buttons')
+  taps = hass.states.get('event.pod_4_left_side_taps')
+  buttons = hass.states.get('event.pod_4_left_side_cover_buttons')
   assert taps is not None
   assert buttons is not None
   assert taps.state == 'unknown'
@@ -116,14 +116,14 @@ async def test_no_event_replayed_on_reconnect(
   """A reconnect does not fire the last event again."""
   await fake_pod.push('tap', {'side': 'left', 'gesture': 'quadTap'})
   await fake_pod.settle()
-  first = hass.states.get('event.pod_4_left_taps')
+  first = hass.states.get('event.pod_4_left_side_taps')
   assert first is not None
   assert first.attributes['event_type'] == 'quad_tap'
 
   await fake_pod.drop()
   await fake_pod.wait_connected(2)
 
-  after = hass.states.get('event.pod_4_left_taps')
+  after = hass.states.get('event.pod_4_left_side_taps')
   assert after is not None
   assert after.state == first.state
 
@@ -146,7 +146,7 @@ async def press(fake_pod: FakePod, source: str) -> None:
 
 def fired(hass: HomeAssistant) -> list[Any]:
   """Return the state and source of the left cover buttons event."""
-  state = hass.states.get('event.pod_4_left_cover_buttons')
+  state = hass.states.get('event.pod_4_left_side_cover_buttons')
   assert state is not None
   return [state.state, state.attributes.get('source')]
 
