@@ -16,6 +16,10 @@ NEXT_ALARM_ENDPOINT: Final = '/api/alarms/next'
 ALARM_SNOOZE_ENDPOINT: Final = '/api/alarm/snooze'
 RHYTHM_SLEEPS_ENDPOINT: Final = '/api/rhythms/sleeps'
 EVENTS_ENDPOINT: Final = '/ws/events'
+RELEASES_URL: Final = (
+  'https://raw.githubusercontent.com/LTimothy/nightstand/main/releases.json'
+)
+RELEASE_TAG_URL: Final = 'https://github.com/LTimothy/nightstand/releases/tag/v'
 
 HELLO_TIMEOUT_S: Final = 10
 RECONNECT_MIN_S: Final = 1
@@ -23,6 +27,7 @@ RECONNECT_MAX_S: Final = 30
 WS_HEARTBEAT_S: Final = 30
 LOG_ECHO_S: Final = 30
 SLEEP_SCORE_INTERVAL_S: Final = 15 * 60
+RELEASES_INTERVAL_S: Final = 6 * 60 * 60
 # The server's PRESENCE_STALE_MS: the stream reports about once a minute.
 PRESENCE_STALE_S: Final = 5 * 60
 # The nightly analysis runs at noon, so a night can be a day old when scored.

@@ -22,6 +22,7 @@ from syrupy import SnapshotAssertion
 from yarl import URL
 
 from custom_components.nightstand import DOMAIN, FreeSleepAPI
+from custom_components.nightstand.constants import RELEASES_URL
 from tests.fake_pod import FakePod
 from tests.helpers import AssertPost, Json, Url
 
@@ -359,6 +360,18 @@ def mock_next_alarm() -> dict[str, Any]:
 
 
 @pytest.fixture
+def mock_releases() -> dict[str, Any]:
+  """Fixture to provide a mock releases.json response."""
+  return {
+    'channels': ['stable', 'beta'],
+    'releases': [
+      {'kind': 'bundle', 'version': '3.13.0', 'channel': 'beta'},
+      {'kind': 'bundle', 'version': '3.12.0', 'channel': 'stable'},
+    ],
+  }
+
+
+@pytest.fixture
 def mock_coordinator_data(
   mock_device_status: dict[str, Any],
   mock_settings: dict[str, Any],
@@ -381,6 +394,7 @@ def mock_coordinator_data(
     },
     'sleep_score': {'left': 92, 'right': 92},
     'next_alarm': {'left': None, 'right': None},
+    'releases': None,
   }
 
 
@@ -413,6 +427,7 @@ async def integration(  # noqa: PLR0913
   mock_sleep_records: list[dict[str, Any]],
   mock_sleep_score: dict[str, Any],
   mock_next_alarm: dict[str, Any],
+  mock_releases: dict[str, Any],
   mock_config_entry: MockConfigEntry,
 ) -> MockConfigEntry:
   """
@@ -429,6 +444,7 @@ async def integration(  # noqa: PLR0913
   http.get(url('/api/metrics/sleep'), json=mock_sleep_records)
   http.get(url('/api/metrics/sleep-score'), json=mock_sleep_score)
   http.get(url('/api/alarms/next'), json=mock_next_alarm)
+  http.get(RELEASES_URL, json=mock_releases)
 
   mock_config_entry.add_to_hass(hass)
 
@@ -449,7 +465,8 @@ async def fake_pod(  # noqa: PLR0913
   mock_sleep_records: list[dict[str, Any]],
   mock_sleep_score: dict[str, Any],
   mock_next_alarm: dict[str, Any],
-) -> FakePod:
+  mock_releases: dict[str, Any],
+) -> AsyncGenerator[FakePod]:
   """Fixture to run a local fake Pod on a real socket."""
   pod = FakePod(
     {
@@ -461,11 +478,16 @@ async def fake_pod(  # noqa: PLR0913
       '/api/metrics/sleep': mock_sleep_records,
       '/api/metrics/sleep-score': mock_sleep_score,
       '/api/alarms/next': mock_next_alarm,
+      '/releases.json': mock_releases,
     }
   )
   server = await aiohttp_server(pod.app)
   pod.url = str(server.make_url('')).rstrip('/')
-  return pod
+  # The release list comes from GitHub, served here by the fake Pod.
+  with patch(
+    'custom_components.nightstand.api.RELEASES_URL', f'{pod.url}/releases.json'
+  ):
+    yield pod
 
 
 @pytest.fixture

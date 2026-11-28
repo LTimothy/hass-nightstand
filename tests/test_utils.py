@@ -8,6 +8,7 @@ from homeassistant.const import UnitOfTemperature
 
 from custom_components.nightstand.utils import (
   is_schedule_paused,
+  latest_release,
   tonight_only_end,
   unit_to_fahrenheit,
 )
@@ -116,3 +117,42 @@ def test_is_schedule_paused(
 ) -> None:
   """A pause counts while active and before its end, if it has one."""
   assert is_schedule_paused(pause, NOW) is expected
+
+
+RELEASES = [
+  {'kind': 'bundle', 'version': '3.12.0', 'channel': 'beta'},
+  {'kind': 'bundle', 'version': '3.13.0-beta.1', 'channel': 'beta'},
+  {'kind': 'bundle', 'version': '3.11.1', 'channel': 'stable'},
+  {'kind': 'bundle', 'version': '3.9.0', 'channel': 'stable'},
+]
+
+
+@pytest.mark.parametrize(
+  ('releases', 'channel', 'expected'),
+  [
+    (RELEASES, 'stable', '3.11.1'),
+    (RELEASES, 'beta', '3.13.0-beta.1'),
+    (RELEASES, 'nightly', '3.11.1'),
+    (
+      [
+        None,
+        'garbage',
+        {'kind': 'bundle', 'version': 'x', 'channel': 'stable'},
+        {'kind': 'bundle', 'version': 4, 'channel': 'stable'},
+        {'kind': 'bundle', 'version': '9.0.0', 'channel': 'nightly'},
+        {'kind': 'future', 'version': '9.0.0', 'channel': 'stable'},
+        {'kind': 'bundle', 'version': '9.0.0-rc.1', 'channel': 'stable'},
+        {'version': '3.1.0', 'channel': 'stable'},
+        {'kind': 'agent', 'version': '3.0.0', 'channel': 'stable'},
+      ],
+      'stable',
+      '3.0.0',
+    ),
+    ([], 'beta', None),
+  ],
+)
+def test_latest_release(
+  releases: list, channel: str, expected: str | None
+) -> None:
+  """The newest release on a channel or a more stable one."""
+  assert latest_release(releases, channel) == expected

@@ -4,6 +4,7 @@ from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from awesomeversion import AwesomeVersion, AwesomeVersionStrategy
 from homeassistant.const import UnitOfTemperature
 from homeassistant.util import dt as dt_util
 
@@ -78,3 +79,31 @@ def is_presence_fresh(presence: dict[str, Any], now: datetime) -> bool:
 def one_off_alarms_on(data: Mapping[str, Any]) -> bool:
   """Return whether the One-time alarm feature is on in Nightstand."""
   return bool(data['settings'].get('features', {}).get('oneOffAlarms'))
+
+
+# Lower is more stable, as in the app's CHANNEL_RANK.
+CHANNEL_RANK = {'stable': 0, 'beta': 1}
+
+
+def latest_release(releases: list[Any], channel: str) -> str | None:
+  """
+  Return the newest release version a channel offers, as the Nightstand
+  app's releasesForChannel picks it: releases on that channel or a more
+  stable one, with prereleases only on beta. Malformed entries are skipped.
+
+  :param releases: The `releases` entries of releases.json.
+  :param channel: The Pod's `updateChannel`; unknown values mean stable.
+  """
+  rank = CHANNEL_RANK.get(channel, 0)
+  versions = [
+    version
+    for release in releases
+    if isinstance(release, dict)
+    and release.get('kind') in ('agent', 'bundle')
+    and isinstance(release.get('version'), str)
+    and CHANNEL_RANK.get(release.get('channel'), rank + 1) <= rank
+    and (version := AwesomeVersion(release['version'])).strategy
+    == AwesomeVersionStrategy.SEMVER
+    and (rank > 0 or version.modifier is None)
+  ]
+  return str(max(versions)) if versions else None

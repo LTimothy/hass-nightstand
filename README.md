@@ -30,8 +30,8 @@ One device for the Pod and one for each side of the bed.
   Snooze alarm buttons, One-time alarm and a Clear one-time alarm button,
   and events for taps and, with a Pod 5 cover or hub, cover buttons
 - Pod: priming, water level, room temperature, LED brightness, daily priming
-  and its time, restart before priming, Prime now, Restart, and the
-  Nightstand version
+  and its time, restart before priming, Prime now, Restart, the Nightstand
+  version, and Software update
 
 Taps fires `double_tap`, `triple_tap` or `quad_tap`. Cover buttons fires
 `plus`, `minus` or `center`, with the number of clicks.
@@ -45,6 +45,10 @@ Sleep score is the 0 to 100 score of the newest sleep record that ended in
 the last 48 hours. Nightstand writes a night's record by noon, Pod time, and
 the score is checked every 15 minutes. It needs Biometrics and the Sleep
 score feature turned on in Nightstand.
+
+Software update shows when a newer Nightstand release is out on the channel
+chosen under Settings > Software. Home Assistant reads the release list from
+GitHub every 6 hours; install it from the Nightstand app.
 
 Snooze alarm stops a ringing alarm and rings it again after the snooze time
 set for that side's Snooze alarm tap in Nightstand, or 5 minutes if no tap is
@@ -76,9 +80,8 @@ is in progress.
   Smart Schedule night holds its curve instead. Turning a side on or off
   does not.
 - `plus` is the top button, even with Swap plus and minus on in Nightstand.
-- The update entity and the `execute` and `set_schedule` services from
-  hass-free-sleep are not included. Update Nightstand under Settings >
-  Software, and edit schedules in the Nightstand app.
+- The `execute` and `set_schedule` services from hass-free-sleep are not
+  included. Edit schedules in the Nightstand app.
 - The integration uses its own domain, `nightstand`, so it installs beside
   hass-free-sleep.
 - Nightstand has no login. Anyone who can reach the Pod's address can control

@@ -21,6 +21,7 @@ from .constants import (
   JOBS_ENDPOINT,
   NEXT_ALARM_ENDPOINT,
   PRESENCE_ENDPOINT,
+  RELEASES_URL,
   RHYTHM_SLEEPS_ENDPOINT,
   SERVICES_ENDPOINT,
   SETTINGS_ENDPOINT,
@@ -265,6 +266,22 @@ class FreeSleepAPI:
       },
     )
     return score['score'] if score.get('active') else None
+
+  async def fetch_releases(self) -> list[Any]:
+    """
+    Fetch the Nightstand release list from GitHub.
+
+    :return: The `releases` entries of releases.json.
+    :raises TypeError: If the body has no release list.
+    """
+    # Not under the lock, since this does not talk to the Pod.
+    async with self.session.get(RELEASES_URL, timeout=10) as response:
+      response.raise_for_status()
+      body = await response.json(content_type=None)
+    releases = body.get('releases') if isinstance(body, dict) else None
+    if not isinstance(releases, list):
+      raise TypeError('no_releases')
+    return releases
 
   async def fetch_hello(self) -> dict[str, Any]:
     """

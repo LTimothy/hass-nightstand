@@ -18,7 +18,7 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .api import FreeSleepAPI
-from .constants import SLEEP_SCORE_INTERVAL_S, PodSide
+from .constants import RELEASES_INTERVAL_S, SLEEP_SCORE_INTERVAL_S, PodSide
 from .logger import log
 
 
@@ -32,6 +32,7 @@ class PodState(TypedDict):
   presence: dict[PodSide, Any]
   sleep_score: dict[PodSide, int | None]
   next_alarm: dict[PodSide, Any] | None
+  releases: list[Any] | None
 
 
 class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
@@ -64,6 +65,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     self.presence_false_since: dict[PodSide, datetime] = {}
     self.ws_connected = False
     self.sleep_score_fetched_at: datetime | None = None
+    self.releases_fetched_at: datetime | None = None
     self._event_listeners: list[Callable[[str, dict[str, Any]], None]] = []
 
   def _track_presence(self, side: PodSide, present: bool) -> None:
@@ -207,7 +209,24 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       presence=presence_dict,
       sleep_score=await self._fetch_sleep_score(),
       next_alarm=next_alarm,
+      releases=await self._fetch_releases(),
     )
+
+  async def _fetch_releases(self) -> list[Any] | None:
+    """Return the release list, fetched at most every 6 hours."""
+    previous = self.data['releases'] if self.data else None
+    now = datetime.now(UTC)
+    if self.releases_fetched_at and now - self.releases_fetched_at < timedelta(
+      seconds=RELEASES_INTERVAL_S
+    ):
+      return previous
+
+    self.releases_fetched_at = now
+    try:
+      return await self.api.fetch_releases()
+    except (TimeoutError, ClientError, ValueError, TypeError) as error:
+      log.warning(f'Could not fetch the Nightstand release list: {error}')
+      return previous
 
   async def _fetch_sleep_score(self) -> dict[PodSide, int | None]:
     """Return the sleep scores, fetched at most every 15 minutes."""

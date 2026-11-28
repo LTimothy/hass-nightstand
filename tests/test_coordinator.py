@@ -9,7 +9,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.nightstand.api import FreeSleepAPI
-from custom_components.nightstand.constants import DOMAIN
+from custom_components.nightstand.constants import DOMAIN, RELEASES_URL
 from custom_components.nightstand.coordinator import FreeSleepCoordinator
 from tests.helpers import Url
 
@@ -60,6 +60,7 @@ async def test_presence_false_since_cleared_on_refresh(  # noqa: PLR0913
   http.get(url('/api/metrics/vitals/summary'), json=mock_vitals)
   http.get(url('/api/alarms/next'), json={'left': None, 'right': None})
   http.get(url('/api/metrics/sleep'), json=[])
+  http.get(RELEASES_URL, json={'releases': []})
   http.get(
     url('/api/metrics/presence'),
     json={
