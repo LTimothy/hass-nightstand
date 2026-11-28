@@ -413,3 +413,36 @@ async def test_next_alarm_refetched_on_job_events(  # noqa: PLR0913
   await hass.async_block_till_done()
 
   assert fake_pod.gets.count(NEXT_ALARM) - before == fetches
+
+
+MISSED = {
+  'left': 'sensor.pod_4_left_side_missed_alarm',
+  'right': 'sensor.pod_4_right_side_missed_alarm',
+}
+
+
+@pytest.mark.usefixtures('integration')
+async def test_missed_alarm_newest_per_side(hass: HomeAssistant) -> None:
+  """Missed alarm is the newest missed alarm of that side, with its reason."""
+  left = hass.states.get(MISSED['left'])
+  assert isinstance(left, State)
+  assert left.state == '2026-11-26T15:00:00+00:00'
+  assert left.attributes.get('device_class') == 'timestamp'
+  assert left.attributes.get('reason') == 'not-running'
+
+  # The right side's newer alarm does not count for the left.
+  right = hass.states.get(MISSED['right'])
+  assert isinstance(right, State)
+  assert right.state == '2026-11-27T14:30:00+00:00'
+  assert right.attributes.get('reason') == 'side-off'
+
+
+@pytest.mark.parametrize('mock_missed_alarms', [{'missed': []}])
+@pytest.mark.usefixtures('integration')
+async def test_missed_alarm_unknown_when_none(hass: HomeAssistant) -> None:
+  """With no missed alarm, both sides are unknown."""
+  for entity_id in MISSED.values():
+    state = hass.states.get(entity_id)
+    assert isinstance(state, State)
+    assert state.state == 'unknown'
+    assert 'reason' not in state.attributes

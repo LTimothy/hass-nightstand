@@ -60,6 +60,7 @@ async def test_presence_false_since_cleared_on_refresh(  # noqa: PLR0913
   http.get(url('/api/metrics/vitals/summary'), json=mock_vitals)
   http.get(url('/api/alarms/next'), json={'left': None, 'right': None})
   http.get(url('/api/metrics/sleep'), json=[])
+  http.get(url('/api/alarms/missed'), json={'missed': []})
   http.get(RELEASES_URL, json={'releases': []})
   http.get(
     url('/api/metrics/presence'),

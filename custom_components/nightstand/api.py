@@ -19,6 +19,7 @@ from .constants import (
   EVENTS_ENDPOINT,
   HELLO_TIMEOUT_S,
   JOBS_ENDPOINT,
+  MISSED_ALARMS_ENDPOINT,
   NEXT_ALARM_ENDPOINT,
   PRESENCE_ENDPOINT,
   RELEASES_URL,
@@ -233,6 +234,15 @@ class FreeSleepAPI:
       if error.status == 404:
         return None
       raise
+
+  async def fetch_missed_alarms(self) -> list[dict[str, Any]]:
+    """
+    Fetch the alarms of the last 7 days that were due but did not ring.
+
+    :return: The missed alarms of both sides.
+    """
+    body = await self.get(f'{self.host}{MISSED_ALARMS_ENDPOINT}')
+    return body['missed']
 
   async def fetch_sleep_score(self, side: PodSide) -> int | None:
     """

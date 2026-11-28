@@ -1,6 +1,6 @@
 """Classes to represent a Free Sleep Pod device and its sides."""
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from aiohttp import ClientResponseError
@@ -197,6 +197,16 @@ class Side:
       'presence': data['presence'][self.type],
       'sleep_score': data['sleep_score'][self.type],
       'next_alarm': (data['next_alarm'] or {}).get(self.type),
+      'missed_alarm': max(
+        (
+          alarm for alarm in data['missed_alarms'] if alarm['side'] == self.type
+        ),
+        key=lambda alarm: (
+          dt_util.parse_datetime(alarm['at'])
+          or datetime.min.replace(tzinfo=UTC)
+        ),
+        default=None,
+      ),
       'bed_temperature': (data['status'].get('sensorTemps') or {}).get(
         f'{self.type}C'
       ),

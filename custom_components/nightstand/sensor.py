@@ -40,6 +40,9 @@ class FreeSleepSensorDescription(SensorEntityDescription):
   requires_presence: bool = False
 
   get_value: Callable[[dict[str, Any]], Any] | None = None
+  get_attributes: Callable[[dict[str, Any]], dict[str, Any] | None] | None = (
+    None
+  )
   is_available: Callable[[PodState], bool] | None = None
 
 
@@ -117,6 +120,23 @@ POD_SIDE_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
       else None
     ),
     is_available=lambda data: data['next_alarm'] is not None,
+  ),
+  FreeSleepSensorDescription(
+    name='Missed alarm',
+    key='missed_alarm',
+    translation_key='missed_alarm',
+    device_class=SensorDeviceClass.TIMESTAMP,
+    icon='mdi:alarm-note-off',
+    get_value=lambda data: (
+      dt_util.parse_datetime(data['missed_alarm']['at'])
+      if data['missed_alarm']
+      else None
+    ),
+    get_attributes=lambda data: (
+      {'reason': data['missed_alarm']['reason']}
+      if data['missed_alarm']
+      else None
+    ),
   ),
 )
 
@@ -252,6 +272,14 @@ class FreeSleepSideSensor(
     return super().available and (
       is_available is None or is_available(self.coordinator.data)
     )
+
+  @property
+  def extra_state_attributes(self) -> dict[str, Any] | None:
+    """Return the attributes from the description, if any."""
+    get_attributes = self.entity_description.get_attributes
+    if get_attributes is None:
+      return None
+    return get_attributes(self.side.get_side_data(self.coordinator.data))
 
   @property
   def native_value(self) -> StateType:

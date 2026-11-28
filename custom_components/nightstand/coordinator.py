@@ -33,6 +33,7 @@ class PodState(TypedDict):
   sleep_score: dict[PodSide, int | None]
   next_alarm: dict[PodSide, Any] | None
   releases: list[Any] | None
+  missed_alarms: list[dict[str, Any]]
 
 
 class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
@@ -154,6 +155,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       self.api.fetch_services(),
       self.api.fetch_presence(),
       self.api.fetch_next_alarm(),
+      self.api.fetch_missed_alarms(),
     ]
 
     try:
@@ -165,6 +167,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
         services,
         presence,
         next_alarm,
+        missed_alarms,
       ) = await gather(*requests)
     except TimeoutError as error:
       log.error(
@@ -210,6 +213,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       sleep_score=await self._fetch_sleep_score(),
       next_alarm=next_alarm,
       releases=await self._fetch_releases(),
+      missed_alarms=missed_alarms,
     )
 
   async def _fetch_releases(self) -> list[Any] | None:

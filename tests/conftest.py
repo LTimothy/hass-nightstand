@@ -360,6 +360,36 @@ def mock_next_alarm() -> dict[str, Any]:
 
 
 @pytest.fixture
+def mock_missed_alarms() -> dict[str, Any]:
+  """Fixture to provide a mock missed alarms response."""
+  return {
+    'missed': [
+      {
+        'id': 'left-2026-11-25T15:00:00.000Z-late',
+        'side': 'left',
+        'at': '2026-11-25T15:00:00.000Z',
+        'reason': 'late',
+        'recordedAt': '2026-11-25T15:20:00.000Z',
+      },
+      {
+        'id': 'left-2026-11-26T15:00:00.000Z-not-running',
+        'side': 'left',
+        'at': '2026-11-26T15:00:00.000Z',
+        'reason': 'not-running',
+        'recordedAt': '2026-11-26T15:41:12.000Z',
+      },
+      {
+        'id': 'right-2026-11-27T14:30:00.000Z-side-off',
+        'side': 'right',
+        'at': '2026-11-27T14:30:00.000Z',
+        'reason': 'side-off',
+        'recordedAt': '2026-11-27T14:30:10.000Z',
+      },
+    ]
+  }
+
+
+@pytest.fixture
 def mock_releases() -> dict[str, Any]:
   """Fixture to provide a mock releases.json response."""
   return {
@@ -395,6 +425,7 @@ def mock_coordinator_data(
     'sleep_score': {'left': 92, 'right': 92},
     'next_alarm': {'left': None, 'right': None},
     'releases': None,
+    'missed_alarms': [],
   }
 
 
@@ -427,6 +458,7 @@ async def integration(  # noqa: PLR0913
   mock_sleep_records: list[dict[str, Any]],
   mock_sleep_score: dict[str, Any],
   mock_next_alarm: dict[str, Any],
+  mock_missed_alarms: dict[str, Any],
   mock_releases: dict[str, Any],
   mock_config_entry: MockConfigEntry,
 ) -> MockConfigEntry:
@@ -444,6 +476,7 @@ async def integration(  # noqa: PLR0913
   http.get(url('/api/metrics/sleep'), json=mock_sleep_records)
   http.get(url('/api/metrics/sleep-score'), json=mock_sleep_score)
   http.get(url('/api/alarms/next'), json=mock_next_alarm)
+  http.get(url('/api/alarms/missed'), json=mock_missed_alarms)
   http.get(RELEASES_URL, json=mock_releases)
 
   mock_config_entry.add_to_hass(hass)
@@ -465,6 +498,7 @@ async def fake_pod(  # noqa: PLR0913
   mock_sleep_records: list[dict[str, Any]],
   mock_sleep_score: dict[str, Any],
   mock_next_alarm: dict[str, Any],
+  mock_missed_alarms: dict[str, Any],
   mock_releases: dict[str, Any],
 ) -> AsyncGenerator[FakePod]:
   """Fixture to run a local fake Pod on a real socket."""
@@ -478,6 +512,7 @@ async def fake_pod(  # noqa: PLR0913
       '/api/metrics/sleep': mock_sleep_records,
       '/api/metrics/sleep-score': mock_sleep_score,
       '/api/alarms/next': mock_next_alarm,
+      '/api/alarms/missed': mock_missed_alarms,
       '/releases.json': mock_releases,
     }
   )

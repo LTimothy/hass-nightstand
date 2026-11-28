@@ -153,7 +153,7 @@ async def test_reconnect_fetches_fresh_status(
   assert state.state == 'off'
   # One fetch when the socket closes, one after the new hello.
   assert fake_pod.gets.count(STATUS) == fetches + 2
-  assert fake_pod.gets[-7] == STATUS
+  assert fake_pod.gets[-8] == STATUS
 
 
 @pytest.fixture
