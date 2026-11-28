@@ -73,6 +73,9 @@ class FreeSleepSideBinarySensorDescription(BinarySensorEntityDescription):
   requires_biometrics: bool = False
 
   get_value: Callable[[dict[str, Any]], bool | None] | None = None
+  get_attributes: Callable[[dict[str, Any]], dict[str, Any] | None] | None = (
+    None
+  )
 
 
 POD_SIDE_BINARY_SENSORS: tuple[FreeSleepSideBinarySensorDescription, ...] = (
@@ -96,6 +99,22 @@ POD_SIDE_BINARY_SENSORS: tuple[FreeSleepSideBinarySensorDescription, ...] = (
     translation_key='alarm_ringing',
     icon='mdi:bell-ring',
     get_value=lambda data: data['status']['isAlarmVibrating'],
+  ),
+  FreeSleepSideBinarySensorDescription(
+    name='Missed alarm',
+    key='missed_alarm',
+    translation_key='missed_alarm',
+    device_class=BinarySensorDeviceClass.PROBLEM,
+    icon='mdi:alarm-note-off',
+    get_value=lambda data: data['missed_alarm'] is not None,
+    get_attributes=lambda data: (
+      {
+        'at': dt_util.parse_datetime(data['missed_alarm']['at']),
+        'reason': data['missed_alarm']['reason'],
+      }
+      if data['missed_alarm']
+      else None
+    ),
   ),
 )
 
@@ -235,6 +254,14 @@ class FreeSleepSideBinarySensor(
     :return: A dictionary containing device information.
     """
     return self.side.device_info
+
+  @property
+  def extra_state_attributes(self) -> dict[str, Any] | None:
+    """Return the attributes from the description, if any."""
+    get_attributes = self.entity_description.get_attributes
+    if get_attributes is None:
+      return None
+    return get_attributes(self.side.get_side_data(self.coordinator.data))
 
   @property
   def is_on(self) -> bool | None:

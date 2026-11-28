@@ -72,9 +72,9 @@ One-time alarm sets that side's one-time alarm, and Clear one-time alarm
 removes it. It uses the vibration strength, pattern and length last saved in
 Nightstand, and needs One-time alarm turned on under Features.
 
-Missed alarm is the time of the newest alarm on that side that was due but
-did not ring, with the reason as an attribute. It clears when dismissed in
-Nightstand or after 7 days.
+Missed alarm is on while that side has an alarm that was due but did not
+ring, with the newest one's time and reason as the `at` and `reason`
+attributes. It turns off when dismissed in Nightstand or after 7 days.
 
 A side that is off when its next alarm comes rings only if Ring alarms when
 the side is off is turned on in Nightstand.

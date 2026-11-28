@@ -269,3 +269,47 @@ async def test_presence_states_translated(hass: HomeAssistant) -> None:
 
   assert translations[f'{key}.on'] == 'In bed'
   assert translations[f'{key}.off'] == 'Empty'
+
+
+MISSED = {
+  'left': 'binary_sensor.pod_4_left_side_missed_alarm',
+  'right': 'binary_sensor.pod_4_right_side_missed_alarm',
+}
+
+
+@pytest.mark.usefixtures('integration')
+async def test_missed_alarm_newest_per_side(hass: HomeAssistant) -> None:
+  """Missed alarm is on with the newest missed alarm of that side."""
+  left = hass.states.get(MISSED['left'])
+  assert isinstance(left, State)
+  assert left.state == 'on'
+  assert left.attributes.get('friendly_name') == 'Pod 4 left side Missed alarm'
+  assert left.attributes.get('device_class') == 'problem'
+  assert left.attributes.get('at') == datetime(2026, 11, 26, 15, tzinfo=UTC)
+  assert left.attributes.get('reason') == 'not-running'
+
+  # The right side's newer alarm does not count for the left.
+  right = hass.states.get(MISSED['right'])
+  assert isinstance(right, State)
+  assert right.state == 'on'
+  assert right.attributes.get('at') == datetime(
+    2026, 11, 27, 14, 30, tzinfo=UTC
+  )
+  assert right.attributes.get('reason') == 'side-off'
+
+
+@pytest.mark.parametrize('mock_missed_alarms', [{'missed': []}])
+@pytest.mark.usefixtures('integration')
+async def test_missed_alarm_off_when_none(hass: HomeAssistant) -> None:
+  """With no missed alarm, both sides are off."""
+  for entity_id in MISSED.values():
+    state = hass.states.get(entity_id)
+    assert isinstance(state, State)
+    assert state.state == 'off'
+    assert 'reason' not in state.attributes
+
+
+@pytest.mark.usefixtures('integration')
+async def test_missed_alarm_sensor_removed(hass: HomeAssistant) -> None:
+  """The timestamp sensor it replaces is gone."""
+  assert hass.states.get('sensor.pod_4_left_side_missed_alarm') is None
