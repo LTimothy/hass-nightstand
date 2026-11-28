@@ -56,6 +56,14 @@
         "name": "Temperature"
       }
     },
+    "event": {
+      "cover_buttons": {
+        "name": "Cover buttons"
+      },
+      "taps": {
+        "name": "Taps"
+      }
+    },
     "number": {
       "led_brightness": {
         "name": "LED Brightness"

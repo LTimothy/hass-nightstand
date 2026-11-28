@@ -1,0 +1,65 @@
+# serializer version: 1
+# name: test_event_platform
+  list([
+    dict({
+      'device_class': None,
+      'entity_id': 'event.pod_4_left_cover_buttons',
+      'event_types': dict({
+        <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+          'plus',
+          'minus',
+          'center',
+        ]),
+      }),
+      'original_device_class': <EventDeviceClass.BUTTON: 'button'>,
+      'original_name': 'Cover buttons',
+      'translation_key': 'cover_buttons',
+      'unique_id': 'test_left_cover_buttons',
+    }),
+    dict({
+      'device_class': None,
+      'entity_id': 'event.pod_4_left_taps',
+      'event_types': dict({
+        <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+          'double_tap',
+          'triple_tap',
+          'quad_tap',
+        ]),
+      }),
+      'original_device_class': <EventDeviceClass.BUTTON: 'button'>,
+      'original_name': 'Taps',
+      'translation_key': 'taps',
+      'unique_id': 'test_left_taps',
+    }),
+    dict({
+      'device_class': None,
+      'entity_id': 'event.pod_4_right_cover_buttons',
+      'event_types': dict({
+        <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+          'plus',
+          'minus',
+          'center',
+        ]),
+      }),
+      'original_device_class': <EventDeviceClass.BUTTON: 'button'>,
+      'original_name': 'Cover buttons',
+      'translation_key': 'cover_buttons',
+      'unique_id': 'test_right_cover_buttons',
+    }),
+    dict({
+      'device_class': None,
+      'entity_id': 'event.pod_4_right_taps',
+      'event_types': dict({
+        <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+          'double_tap',
+          'triple_tap',
+          'quad_tap',
+        ]),
+      }),
+      'original_device_class': <EventDeviceClass.BUTTON: 'button'>,
+      'original_name': 'Taps',
+      'translation_key': 'taps',
+      'unique_id': 'test_right_taps',
+    }),
+  ])
+# ---
