@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components.binary_sensor import (
+  BinarySensorDeviceClass,
   BinarySensorEntity,
   BinarySensorEntityDescription,
 )
@@ -19,7 +20,6 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
 )
-from sensor_state_data import BinarySensorDeviceClass
 
 from . import FreeSleepCoordinator
 from .constants import DOMAIN

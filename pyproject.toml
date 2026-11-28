@@ -8,11 +8,11 @@ authors = [
   { name = "Timothy Lee", email = "timothyl@berkeley.edu" }
 ]
 readme = "README.md"
-requires-python = ">=3.14,<4.0"
+requires-python = ">=3.14.2,<4.0"
 dependencies = [
   "aiohttp (>=3.13.2,<4.0.0)",
   "async-timeout (>=5.0.1,<6.0.0)",
-  "homeassistant (>=2025.11.2,<2026.0.0)",
+  "homeassistant (>=2026.11.3,<2027.0.0)",
   "voluptuous (>=0.15.2,<0.16.0)",
   "asyncio (>=4.0.0,<5.0.0)",
 ]
@@ -21,15 +21,8 @@ dependencies = [
 dev = [
   "ruff (>=0.14.5,<0.15.0)",
   "pre-commit (>=4.6.0,<5.0.0)",
-  "pytest (==8.4.2)",
-  "pytest-asyncio (==1.2.0)",
-  "pytest-aiohttp (>=1.1.0,<2.0.0)",
-  "pytest-homeassistant-custom-component (>=0.13.297,<0.14.0)",
-  "aioresponses (>=0.7.8,<0.8.0)",
-  "syrupy (>=5.0.0,<6.0.0)",
-  "pytest-cov (>=7.0.0,<8.0.0)",
-  "sensor-state-data (>=2.20.0,<3.0.0)",
-  "aioesphomeapi (>=43.5.0,<44.0.0)",
+  "pytest-homeassistant (==2026.11.3)",
+  "syrupy (>=6.1.1,<7.0.0)",
   "ty (>=0.0.5,<0.0.6)"
 ]
 

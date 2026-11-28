@@ -7,7 +7,7 @@ for the Free Sleep Pod integration.
 
 from typing import Any
 
-import voluptuous
+import probatio
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
@@ -17,15 +17,15 @@ from .api import FreeSleepAPI
 from .constants import CONF_UPDATE_INTERVAL, DOMAIN
 from .logger import log
 
-CONFIG_SCHEMA = voluptuous.Schema(
+CONFIG_SCHEMA = probatio.Schema(
   {
-    voluptuous.Required(
+    probatio.Required(
       CONF_HOST,
     ): str,
-    voluptuous.Optional(
+    probatio.Optional(
       CONF_UPDATE_INTERVAL,
       default=30,
-    ): voluptuous.All(voluptuous.Coerce(int), voluptuous.Range(min=5, max=300)),
+    ): probatio.All(probatio.Coerce(int), probatio.Range(min=5, max=300)),
   }
 )
 

@@ -1,13 +1,12 @@
 """Tests for the coordinator module."""
 
 import logging
-import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from aioresponses import aioresponses
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.nightstand.api import FreeSleepAPI
 from custom_components.nightstand.constants import DOMAIN
@@ -40,7 +39,7 @@ async def test_is_vitals_valid_no_timer(
 async def test_presence_false_since_cleared_on_refresh(  # noqa: PLR0913
   hass: HomeAssistant,
   api: FreeSleepAPI,
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
   mock_device_status: dict[str, Any],
   mock_settings: dict[str, Any],
@@ -55,20 +54,13 @@ async def test_presence_false_since_cleared_on_refresh(  # noqa: PLR0913
     'right': datetime.now(UTC) - timedelta(minutes=1),
   }
 
-  http.get(url('/api/deviceStatus'), payload=mock_device_status)
-  http.get(url('/api/settings'), payload=mock_settings)
-  http.get(url('/api/services'), payload=mock_services)
-  http.get(
-    re.compile(r'.*/api/metrics/vitals/summary\?.*side=left.*'),
-    payload=mock_vitals,
-  )
-  http.get(
-    re.compile(r'.*/api/metrics/vitals/summary\?.*side=right.*'),
-    payload=mock_vitals,
-  )
+  http.get(url('/api/deviceStatus'), json=mock_device_status)
+  http.get(url('/api/settings'), json=mock_settings)
+  http.get(url('/api/services'), json=mock_services)
+  http.get(url('/api/metrics/vitals/summary'), json=mock_vitals)
   http.get(
     url('/api/metrics/presence'),
-    payload={
+    json={
       'left': {'present': True, 'lastUpdatedAt': '2025-12-18T14:00:00-06:00'},
       'right': {'present': True, 'lastUpdatedAt': '2025-12-18T14:00:00-06:00'},
     },

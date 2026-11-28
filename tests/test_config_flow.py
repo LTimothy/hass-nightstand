@@ -5,12 +5,12 @@ from collections.abc import Generator
 from unittest.mock import patch
 
 import pytest
-from aioresponses import aioresponses
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.nightstand import CONF_UPDATE_INTERVAL
 from custom_components.nightstand.config_flow import (
@@ -39,12 +39,12 @@ def skip_setup() -> Generator[None]:
 
 
 async def test_validate_connection(
-  http: aioresponses, url: Url, hass: HomeAssistant
+  http: AiohttpClientMocker, url: Url, hass: HomeAssistant
 ) -> None:
   """Test the `validate_connection` function."""
   http.get(
     url(DEVICE_STATUS_ENDPOINT),
-    payload={
+    json={
       'hubVersion': '1.2.3',
     },
   )
@@ -54,7 +54,7 @@ async def test_validate_connection(
 
 
 async def test_validate_connection_failure(
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
   hass: HomeAssistant,
   caplog: pytest.LogCaptureFixture,
@@ -68,12 +68,12 @@ async def test_validate_connection_failure(
 
 
 async def test_validate_setup(
-  http: aioresponses, url: Url, hass: HomeAssistant
+  http: AiohttpClientMocker, url: Url, hass: HomeAssistant
 ) -> None:
   """Test the `validate_setup` function."""
   http.get(
     url(DEVICE_STATUS_ENDPOINT),
-    payload={
+    json={
       'hubVersion': '1.2.3',
     },
   )
@@ -107,7 +107,7 @@ async def test_validate_setup_invalid_url(
 
 
 async def test_validate_setup_failure(
-  http: aioresponses, url: Url, hass: HomeAssistant
+  http: AiohttpClientMocker, url: Url, hass: HomeAssistant
 ) -> None:
   """Test the `validate_setup` function for connection failure."""
   http.get(url(DEVICE_STATUS_ENDPOINT), status=500)
@@ -123,7 +123,7 @@ async def test_validate_setup_failure(
 async def test_config_flow(
   hass: HomeAssistant,
   url: Url,
-  http: aioresponses,
+  http: AiohttpClientMocker,
 ) -> None:
   """Test the config flow."""
   result = await hass.config_entries.flow.async_init(
@@ -135,10 +135,9 @@ async def test_config_flow(
 
   http.get(
     url(DEVICE_STATUS_ENDPOINT),
-    payload={
+    json={
       'hubVersion': '1.2.3',
     },
-    repeat=True,
   )
 
   result = await hass.config_entries.flow.async_configure(
@@ -154,7 +153,7 @@ async def test_config_flow(
 async def test_config_flow_custom_update_interval(
   hass: HomeAssistant,
   url: Url,
-  http: aioresponses,
+  http: AiohttpClientMocker,
 ) -> None:
   """Test the config flow."""
   result = await hass.config_entries.flow.async_init(
@@ -166,10 +165,9 @@ async def test_config_flow_custom_update_interval(
 
   http.get(
     url(DEVICE_STATUS_ENDPOINT),
-    payload={
+    json={
       'hubVersion': '1.2.3',
     },
-    repeat=True,
   )
 
   result = await hass.config_entries.flow.async_configure(
@@ -185,7 +183,7 @@ async def test_config_flow_custom_update_interval(
 async def test_config_flow_failure(
   hass: HomeAssistant,
   url: Url,
-  http: aioresponses,
+  http: AiohttpClientMocker,
 ) -> None:
   """Test the config flow for connection failure."""
   result = await hass.config_entries.flow.async_init(
@@ -195,7 +193,7 @@ async def test_config_flow_failure(
   assert result['type'] == FlowResultType.FORM
   assert result['step_id'] == 'user'
 
-  http.get(url(DEVICE_STATUS_ENDPOINT), status=500, repeat=True)
+  http.get(url(DEVICE_STATUS_ENDPOINT), status=500)
 
   result = await hass.config_entries.flow.async_configure(
     result['flow_id'],
@@ -231,7 +229,7 @@ async def test_config_flow_invalid_param(
 async def test_reconfigure_flow(
   hass: HomeAssistant,
   url: Url,
-  http: aioresponses,
+  http: AiohttpClientMocker,
 ) -> None:
   """Test the reconfiguration flow."""
   entry = MockConfigEntry(
@@ -247,10 +245,9 @@ async def test_reconfigure_flow(
 
   http.get(
     url(DEVICE_STATUS_ENDPOINT),
-    payload={
+    json={
       'hubVersion': '1.2.3',
     },
-    repeat=True,
   )
 
   result = await hass.config_entries.flow.async_init(

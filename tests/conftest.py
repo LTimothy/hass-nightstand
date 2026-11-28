@@ -5,24 +5,23 @@ This module provides pytest fixtures to create a FreeSleepAPI client and
 mock responses for device status, settings, etc.
 """
 
+import asyncio
 import logging
-import re
-from collections.abc import AsyncGenerator, Generator
+from collections.abc import AsyncGenerator
 from typing import Any
 
 import pytest
-from aiohttp import ClientSession
-from aioresponses import aioresponses
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.syrupy import (
-  HomeAssistantSnapshotExtension,
-)
+from pytest_aiohttp import AiohttpServer
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.syrupy import HomeAssistantSnapshotExtension
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from syrupy import SnapshotAssertion
 from yarl import URL
 
 from custom_components.nightstand import DOMAIN, FreeSleepAPI
 from custom_components.nightstand.constants import SERVER_INFO_URL
+from tests.fake_pod import FakePod
 from tests.helpers import AssertPost, Json, Url
 
 
@@ -51,25 +50,28 @@ def snapshot(snapshot: SnapshotAssertion) -> SnapshotAssertion:
 
 
 @pytest.fixture
-def http() -> Generator[aioresponses, Any]:
+def http(aioclient_mock: AiohttpClientMocker) -> AiohttpClientMocker:
   """Fixture to mock `aiohttp` requests."""
-  with aioresponses() as mock:
-    yield mock
+  return aioclient_mock
 
 
 @pytest.fixture
-def assert_post(http: aioresponses) -> AssertPost:
+def assert_post(http: AiohttpClientMocker) -> AssertPost:
   """
   Assert that a POST request was made to the given URL and with expected JSON
   data.
   """
 
   def _assert(url: str, json: Json = None, requests: int = 1) -> None:
-    calls = http.requests.get(('POST', URL(url)), [])  # type: ignore[call-arg]
+    calls = [
+      data
+      for method, call_url, data, _headers in http.mock_calls
+      if method.upper() == 'POST' and call_url == URL(url)
+    ]
     assert len(calls) == requests
 
-    for _args, kwargs in calls:
-      assert kwargs.get('json') == json
+    for data in calls:
+      assert data == json
 
   return _assert
 
@@ -85,10 +87,13 @@ def url() -> Url:
 
 
 @pytest.fixture
-async def api(url: Url) -> AsyncGenerator[FreeSleepAPI, Any]:
+async def api(
+  url: Url, http: AiohttpClientMocker
+) -> AsyncGenerator[FreeSleepAPI, Any]:
   """Fixture to create a FreeSleepAPI client."""
-  async with ClientSession() as session:
-    yield FreeSleepAPI(host=url(), session=session)
+  session = http.create_session(asyncio.get_running_loop())
+  yield FreeSleepAPI(host=url(), session=session)
+  await session.close()
 
 
 @pytest.fixture
@@ -317,7 +322,7 @@ def mock_config_entry(
 @pytest.fixture
 async def integration(  # noqa: PLR0913
   hass: HomeAssistant,
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
   mock_device_status: dict[str, Any],
   mock_settings: dict[str, Any],
@@ -333,24 +338,62 @@ async def integration(  # noqa: PLR0913
   It mocks the necessary HTTP responses and sets up the config entry in Home
   Assistant.
   """
-  http.get(url('/api/deviceStatus'), payload=mock_device_status, repeat=True)
-  http.get(url('/api/settings'), payload=mock_settings, repeat=True)
-  http.get(url('/api/services'), payload=mock_services, repeat=True)
-  http.get(
-    re.compile(r'.*/api/metrics/vitals/summary\?.*side=left.*'),
-    payload=mock_vitals,
-    repeat=True,
-  )
-  http.get(
-    re.compile(r'.*/api/metrics/vitals/summary\?.*side=right.*'),
-    payload=mock_vitals,
-    repeat=True,
-  )
-  http.get(url('/api/metrics/presence'), payload=mock_presence, repeat=True)
-  http.get(SERVER_INFO_URL, payload=mock_latest_version, repeat=True)
+  http.get(url('/api/deviceStatus'), json=mock_device_status)
+  http.get(url('/api/settings'), json=mock_settings)
+  http.get(url('/api/services'), json=mock_services)
+  http.get(url('/api/metrics/vitals/summary'), json=mock_vitals)
+  http.get(url('/api/metrics/presence'), json=mock_presence)
+  http.get(SERVER_INFO_URL, json=mock_latest_version)
 
   mock_config_entry.add_to_hass(hass)
 
   await hass.config_entries.async_setup(mock_config_entry.entry_id)
   await hass.async_block_till_done()
   return mock_config_entry
+
+
+@pytest.fixture
+async def fake_pod(  # noqa: PLR0913
+  aiohttp_server: AiohttpServer,
+  socket_enabled: None,  # noqa: ARG001
+  mock_device_status: dict[str, Any],
+  mock_settings: dict[str, Any],
+  mock_services: dict[str, Any],
+  mock_vitals: dict[str, Any],
+  mock_presence: dict[str, Any],
+) -> FakePod:
+  """Fixture to run a local fake Pod on a real socket."""
+  pod = FakePod(
+    {
+      '/api/deviceStatus': mock_device_status,
+      '/api/settings': mock_settings,
+      '/api/services': mock_services,
+      '/api/metrics/vitals/summary': mock_vitals,
+      '/api/metrics/presence': mock_presence,
+    }
+  )
+  server = await aiohttp_server(pod.app)
+  pod.url = str(server.make_url('')).rstrip('/')
+  return pod
+
+
+@pytest.fixture
+async def pushed_integration(
+  hass: HomeAssistant, fake_pod: FakePod
+) -> AsyncGenerator[MockConfigEntry]:
+  """Fixture to set up the integration against the fake Pod."""
+  entry = MockConfigEntry(
+    domain=DOMAIN,
+    data={'host': fake_pod.url},
+    entry_id='pushed',
+    version=0,
+    minor_version=1,
+  )
+  entry.add_to_hass(hass)
+  await hass.config_entries.async_setup(entry.entry_id)
+  await hass.async_block_till_done()
+  await fake_pod.wait_connected()
+  yield entry
+  # Unload before the fake Pod stops, so the listener does not reconnect.
+  await hass.config_entries.async_unload(entry.entry_id)
+  await hass.async_block_till_done()

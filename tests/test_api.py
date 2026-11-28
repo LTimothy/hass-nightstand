@@ -6,11 +6,26 @@ from unittest.mock import patch
 
 import pytest
 from aiohttp import ClientResponse, ClientResponseError
-from aioresponses import aioresponses
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+from yarl import URL
 
 from custom_components.nightstand.api import FreeSleepAPI
 from custom_components.nightstand.constants import PodSide
 from tests.helpers import Json, Url
+
+
+def assert_last_call(
+  http: AiohttpClientMocker,
+  method: str,
+  url: str,
+  params: dict[str, str] | None = None,
+  data: Json = None,
+) -> None:
+  """Assert the method, URL, query and body of the last mocked request."""
+  call_method, call_url, call_data, _headers = http.mock_calls[-1]
+  assert call_method.upper() == method
+  assert call_url == URL(url).update_query(params or {})
+  assert call_data == data
 
 
 class MockResponse:
@@ -65,93 +80,70 @@ async def test_parse_response_with_content(api: FreeSleepAPI) -> None:
 
 
 async def test_get_request(
-  api: FreeSleepAPI, http: aioresponses, url: Url
+  api: FreeSleepAPI, http: AiohttpClientMocker, url: Url
 ) -> None:
   """Test sending a GET request."""
-  http.get(url('/test'), payload={'message': 'success'})
+  http.get(url('/test'), json={'message': 'success'})
 
   result = await api.get(url('/test'))
   assert result == {'message': 'success'}
-  http.assert_called_with(
-    url=url('/test'),
-    method='GET',
-    params=None,
-    timeout=10,
-  )
+  assert_last_call(http, 'GET', url('/test'))
 
 
 async def test_get_request_with_params(
-  api: FreeSleepAPI, http: aioresponses, url: Url
+  api: FreeSleepAPI, http: AiohttpClientMocker, url: Url
 ) -> None:
   """Test sending a GET request with query parameters."""
   http.get(
     url('/test?param1=value1&param2=value2'),
-    payload={'message': 'params received'},
+    json={'message': 'params received'},
   )
 
   result = await api.get(
     url('/test'), params={'param1': 'value1', 'param2': 'value2'}
   )
   assert result == {'message': 'params received'}
-  http.assert_called_with(
-    url=url('/test'),
-    method='GET',
-    params={'param1': 'value1', 'param2': 'value2'},
-    timeout=10,
+  assert_last_call(
+    http, 'GET', url('/test'), params={'param1': 'value1', 'param2': 'value2'}
   )
 
 
 async def test_get_request_no_content(
-  api: FreeSleepAPI, http: aioresponses, url: Url
+  api: FreeSleepAPI, http: AiohttpClientMocker, url: Url
 ) -> None:
   """Test sending a GET request that returns no content."""
   http.get(url('/test'), status=204)
 
   result = await api.get(url('/test'))
   assert result == {}
-  http.assert_called_with(
-    url=url('/test'),
-    method='GET',
-    params=None,
-    timeout=10,
-  )
+  assert_last_call(http, 'GET', url('/test'))
 
 
 async def test_get_request_raise_for_status(
-  api: FreeSleepAPI, http: aioresponses, url: Url
+  api: FreeSleepAPI, http: AiohttpClientMocker, url: Url
 ) -> None:
   """Test that a GET request raises for non-200 status codes."""
   http.get(url('/test'), status=404)
 
   with pytest.raises(ClientResponseError):
     await api.get(url('/test'))
-  http.assert_called_with(
-    url=url('/test'),
-    method='GET',
-    params=None,
-    timeout=10,
-  )
+  assert_last_call(http, 'GET', url('/test'))
 
 
 async def test_post_request(
-  api: FreeSleepAPI, http: aioresponses, url: Url
+  api: FreeSleepAPI, http: AiohttpClientMocker, url: Url
 ) -> None:
   """Test sending a POST request."""
   json_data = {'data': 'value'}
-  http.post(url('/test'), payload={'status': 'created'})
+  http.post(url('/test'), json={'status': 'created'})
 
   result = await api.post(url('/test'), json_data=json_data)
   assert result == {'status': 'created'}
-  http.assert_called_with(
-    url=url('/test'),
-    method='POST',
-    json=json_data,
-    timeout=10,
-  )
+  assert_last_call(http, 'POST', url('/test'), data=json_data)
 
 
 async def test_post_request_no_content(
-  api: FreeSleepAPI, http: aioresponses, url: Url
+  api: FreeSleepAPI, http: AiohttpClientMocker, url: Url
 ) -> None:
   """Test sending a POST request that returns no content."""
   json_data = {'data': 'value'}
@@ -159,16 +151,11 @@ async def test_post_request_no_content(
 
   result = await api.post(url('/test'), json_data=json_data)
   assert result == {}
-  http.assert_called_with(
-    url=url('/test'),
-    method='POST',
-    json=json_data,
-    timeout=10,
-  )
+  assert_last_call(http, 'POST', url('/test'), data=json_data)
 
 
 async def test_post_request_raise_for_status(
-  api: FreeSleepAPI, http: aioresponses, url: Url
+  api: FreeSleepAPI, http: AiohttpClientMocker, url: Url
 ) -> None:
   """Test that a POST request raises for non-200 status codes."""
   json_data = {'data': 'value'}
@@ -176,69 +163,49 @@ async def test_post_request_raise_for_status(
 
   with pytest.raises(ClientResponseError):
     await api.post(url('/test'), json_data=json_data)
-  http.assert_called_with(
-    url=url('/test'),
-    method='POST',
-    json=json_data,
-    timeout=10,
-  )
+  assert_last_call(http, 'POST', url('/test'), data=json_data)
 
 
 async def test_fetch_device_status(
   api: FreeSleepAPI,
   mock_device_status: dict[str, Any],
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
 ) -> None:
   """Test fetching device status."""
-  http.get(url('/api/deviceStatus'), payload=mock_device_status)
+  http.get(url('/api/deviceStatus'), json=mock_device_status)
 
   result = await api.fetch_device_status()
   assert result == mock_device_status
-  http.assert_called_with(
-    url=url('/api/deviceStatus'),
-    method='GET',
-    params=None,
-    timeout=10,
-  )
+  assert_last_call(http, 'GET', url('/api/deviceStatus'))
 
 
 async def test_fetch_settings(
   api: FreeSleepAPI,
   mock_settings: dict[str, Any],
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
 ) -> None:
   """Test fetching device settings."""
-  http.get(url('/api/settings'), payload=mock_settings)
+  http.get(url('/api/settings'), json=mock_settings)
 
   result = await api.fetch_settings()
   assert result == mock_settings
-  http.assert_called_with(
-    url=url('/api/settings'),
-    method='GET',
-    params=None,
-    timeout=10,
-  )
+  assert_last_call(http, 'GET', url('/api/settings'))
 
 
 async def test_fetch_services(
   api: FreeSleepAPI,
   mock_services: dict[str, Any],
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
 ) -> None:
   """Test fetching device services."""
-  http.get(url('/api/services'), payload=mock_services)
+  http.get(url('/api/services'), json=mock_services)
 
   result = await api.fetch_services()
   assert result == mock_services
-  http.assert_called_with(
-    url=url('/api/services'),
-    method='GET',
-    params=None,
-    timeout=10,
-  )
+  assert_last_call(http, 'GET', url('/api/services'))
 
 
 @pytest.mark.parametrize(
@@ -251,7 +218,7 @@ async def test_fetch_services(
 async def test_fetch_vitals(
   api: FreeSleepAPI,
   mock_vitals: dict[str, Any],
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
   side: PodSide,
 ) -> None:
@@ -262,7 +229,7 @@ async def test_fetch_vitals(
 
   http.get(
     url(f'/api/metrics/vitals/summary?side={side}&startTime={start_time_str}'),
-    payload=mock_vitals,
+    json=mock_vitals,
   )
 
   with patch(
@@ -273,60 +240,50 @@ async def test_fetch_vitals(
     result = await api.fetch_vitals(side)
 
   assert result == mock_vitals
-  http.assert_called_with(
-    url=url('/api/metrics/vitals/summary'),
-    method='GET',
+  assert_last_call(
+    http,
+    'GET',
+    url('/api/metrics/vitals/summary'),
     params={'side': side, 'startTime': start_time_str},
-    timeout=10,
   )
 
 
 async def test_fetch_presence(
   api: FreeSleepAPI,
   mock_presence: dict[str, Any],
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
 ) -> None:
   """Test fetching presence data."""
-  http.get(url('/api/metrics/presence'), payload=mock_presence)
+  http.get(url('/api/metrics/presence'), json=mock_presence)
 
   result = await api.fetch_presence()
   assert result == mock_presence
-  http.assert_called_with(
-    url=url('/api/metrics/presence'),
-    method='GET',
-    params=None,
-    timeout=10,
-  )
+  assert_last_call(http, 'GET', url('/api/metrics/presence'))
 
 
 async def test_fetch_current_version(
   api: FreeSleepAPI,
   mock_device_status: dict[str, Any],
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
 ) -> None:
   """Test fetching current firmware version."""
-  http.get(url('/api/deviceStatus'), payload=mock_device_status)
+  http.get(url('/api/deviceStatus'), json=mock_device_status)
 
   result = await api.fetch_current_version()
   assert result == '2.1.3'
-  http.assert_called_with(
-    url=url('/api/deviceStatus'),
-    method='GET',
-    params=None,
-    timeout=10,
-  )
+  assert_last_call(http, 'GET', url('/api/deviceStatus'))
 
 
 async def test_fetch_latest_version(
   api: FreeSleepAPI,
   mock_latest_version: dict[str, Any],
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
 ) -> None:
   """Test fetching latest firmware version."""
-  http.get(url('/custom/github/server-info.json'), payload=mock_latest_version)
+  http.get(url('/custom/github/server-info.json'), json=mock_latest_version)
 
   with patch(
     'custom_components.nightstand.api.SERVER_INFO_URL',
@@ -334,17 +291,12 @@ async def test_fetch_latest_version(
   ):
     result = await api.fetch_latest_version()
     assert result == '2.2.0'
-    http.assert_called_with(
-      url=url('/custom/github/server-info.json'),
-      method='GET',
-      params=None,
-      timeout=10,
-    )
+    assert_last_call(http, 'GET', url('/custom/github/server-info.json'))
 
 
 async def test_update_device_status(
   api: FreeSleepAPI,
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
 ) -> None:
   """Test updating device status."""
@@ -362,17 +314,12 @@ async def test_update_device_status(
   http.post(url('/api/deviceStatus'), status=204)
 
   await api.update_device_status(json_data)
-  http.assert_called_with(
-    url=url('/api/deviceStatus'),
-    method='POST',
-    json=json_data,
-    timeout=10,
-  )
+  assert_last_call(http, 'POST', url('/api/deviceStatus'), data=json_data)
 
 
 async def test_update_settings(
   api: FreeSleepAPI,
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
 ) -> None:
   """Test updating device settings."""
@@ -391,17 +338,12 @@ async def test_update_settings(
   http.post(url('/api/settings'), status=204)
 
   await api.update_settings(json_data)
-  http.assert_called_with(
-    url=url('/api/settings'),
-    method='POST',
-    json=json_data,
-    timeout=10,
-  )
+  assert_last_call(http, 'POST', url('/api/settings'), data=json_data)
 
 
 async def test_update_schedule(
   api: FreeSleepAPI,
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
 ) -> None:
   """Test updating sleep schedule."""
@@ -416,17 +358,12 @@ async def test_update_schedule(
   http.post(url('/api/schedules'), status=204)
 
   await api.update_schedule(json_data)
-  http.assert_called_with(
-    url=url('/api/schedules'),
-    method='POST',
-    json=json_data,
-    timeout=10,
-  )
+  assert_last_call(http, 'POST', url('/api/schedules'), data=json_data)
 
 
 async def test_update_services(
   api: FreeSleepAPI,
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
 ) -> None:
   """Test updating device services."""
@@ -437,16 +374,11 @@ async def test_update_services(
   http.post(url('/api/services'), status=204)
 
   await api.update_services(json_data)
-  http.assert_called_with(
-    url=url('/api/services'),
-    method='POST',
-    json=json_data,
-    timeout=10,
-  )
+  assert_last_call(http, 'POST', url('/api/services'), data=json_data)
 
 
 async def test_execute(
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
   api: FreeSleepAPI,
 ) -> None:
@@ -455,20 +387,15 @@ async def test_execute(
     'command': 'HELLO',
   }
 
-  http.post(url('/api/execute'), payload={'status': 'ok'})
+  http.post(url('/api/execute'), json={'status': 'ok'})
 
   result = await api.execute(json_data)
   assert result == {'status': 'ok'}
-  http.assert_called_with(
-    url=url('/api/execute'),
-    method='POST',
-    json=json_data,
-    timeout=10,
-  )
+  assert_last_call(http, 'POST', url('/api/execute'), data=json_data)
 
 
 async def test_run_jobs(
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
   api: FreeSleepAPI,
 ) -> None:
@@ -478,9 +405,4 @@ async def test_run_jobs(
   http.post(url('/api/jobs'), status=204)
 
   await api.run_jobs(jobs)
-  http.assert_called_with(
-    url=url('/api/jobs'),
-    method='POST',
-    json=jobs,
-    timeout=10,
-  )
+  assert_last_call(http, 'POST', url('/api/jobs'), data=jobs)

@@ -6,7 +6,7 @@ from unittest.mock import patch
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 from syrupy import SnapshotAssertion
 
 from custom_components.nightstand import DOMAIN, async_setup, async_setup_entry
@@ -49,6 +49,7 @@ async def test_async_setup_entry(
     },
     entry_id='test-entry-id',
   )
+  entry.add_to_hass(hass)
 
   def refresh(coordinator: DataUpdateCoordinator) -> None:
     coordinator.data = mock_coordinator_data
@@ -86,12 +87,14 @@ async def test_device_registry_snapshot(
         'manufacturer': device.manufacturer,
         'model': device.model,
         'identifiers': sorted(device.identifiers),
-        'via_device': registry.devices.get(device.via_device_id).name
+        'via_device': via.name
         if device.via_device_id
+        and (via := registry.async_get(device.via_device_id))
         else None,
       }
-      for device in registry.devices.values()
-      if integration.entry_id in device.config_entries
+      for device in device_registry.async_entries_for_config_entry(
+        registry, integration.entry_id
+      )
     ],
     key=lambda entry: entry['name'] or '',
   )

@@ -44,8 +44,8 @@ repos:
     hooks:
       - id: ty
         name: ty-check
-        entry: poetry run ty check
-        language: python
+        entry: ty check
+        language: system
         types:
           - python
         pass_filenames: true

@@ -4,6 +4,7 @@ from typing import Any, TypedDict, Unpack
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
@@ -49,6 +50,12 @@ class Pod:
       Side(hass, coordinator, self, 'left'),
       Side(hass, coordinator, self, 'right'),
     ]
+    # Side devices link to this one by registry id.
+    self.device_id = (
+      dr.async_get(hass)
+      .async_get_or_create(config_entry_id=entry.entry_id, **self.device_info)
+      .id
+    )
 
   @property
   def device_info(self) -> dict:
@@ -192,7 +199,7 @@ class Side:
       'name': self.name,
       'manufacturer': self.pod.manufacturer,
       'model': self.pod.model,
-      'via_device': (DOMAIN, self.pod.id),
+      'via_device_id': self.pod.device_id,
     }
 
   def get_side_data(self, data: PodState) -> dict[str, Any]:

@@ -1,12 +1,12 @@
 """Tests for Free Sleep button entities."""
 
-from aioresponses import aioresponses
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN
 from homeassistant.components.button import SERVICE_PRESS
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from syrupy import SnapshotAssertion
 
 from custom_components.nightstand.constants import (
@@ -47,7 +47,7 @@ async def test_button_platform(
 async def test_button_prime(
   hass: HomeAssistant,
   integration: MockConfigEntry,  # noqa: ARG001
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
   assert_post: AssertPost,
 ) -> None:
@@ -61,7 +61,7 @@ async def test_button_prime(
 
   http.post(
     url(DEVICE_STATUS_ENDPOINT),
-    payload={},
+    json={},
     status=204,
   )
 
@@ -86,7 +86,7 @@ async def test_button_prime(
 async def test_button_reboot(
   hass: HomeAssistant,
   integration: MockConfigEntry,  # noqa: ARG001
-  http: aioresponses,
+  http: AiohttpClientMocker,
   url: Url,
   assert_post: AssertPost,
 ) -> None:
@@ -100,7 +100,7 @@ async def test_button_reboot(
 
   http.post(
     url(JOBS_ENDPOINT),
-    payload={},
+    json={},
     status=204,
   )
 
