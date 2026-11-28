@@ -1,6 +1,5 @@
 """Tests for the coordinator module."""
 
-import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -19,7 +18,7 @@ async def test_is_vitals_valid_no_data(
   api: FreeSleepAPI,
 ) -> None:
   """is_vitals_valid returns False when the coordinator has no data yet."""
-  coordinator = FreeSleepCoordinator(hass, logging.getLogger(__name__), api)
+  coordinator = FreeSleepCoordinator(hass, api)
   assert coordinator.is_vitals_valid('left') is False
 
 
@@ -47,7 +46,7 @@ async def test_presence_false_since_cleared_on_refresh(  # noqa: PLR0913
   mock_vitals: dict[str, Any],
 ) -> None:
   """presence_false_since is cleared when presence becomes True on refresh."""
-  coordinator = FreeSleepCoordinator(hass, logging.getLogger(__name__), api)
+  coordinator = FreeSleepCoordinator(hass, api)
 
   coordinator.presence_false_since = {
     'left': datetime.now(UTC) - timedelta(minutes=1),

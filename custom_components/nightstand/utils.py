@@ -5,26 +5,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from awesomeversion import AwesomeVersion, AwesomeVersionStrategy
-from homeassistant.const import UnitOfTemperature
 from homeassistant.util import dt as dt_util
 
 from .constants import PRESENCE_STALE_S
-
-
-def unit_to_fahrenheit(unit: UnitOfTemperature, value: float) -> int:
-  """
-  Convert a temperature value to Fahrenheit for the given unit (Celsius, Kelvin,
-  or Fahrenheit), rounded to the nearest integer.
-
-  :param unit: The current unit of temperature.
-  :param value: The temperature value to convert.
-  :return: The temperature value in Fahrenheit.
-  """
-  if unit == UnitOfTemperature.FAHRENHEIT:
-    return round(value)
-
-  celsius_value = value - 273.15 if unit == UnitOfTemperature.KELVIN else value
-  return round((celsius_value * 1.8) + 32)
 
 
 def tonight_only_end(power_offs: Iterable[datetime], now: datetime) -> datetime:

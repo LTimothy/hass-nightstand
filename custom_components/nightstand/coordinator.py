@@ -6,7 +6,6 @@ which is responsible for fetching and updating the device state periodically.
 from asyncio import gather
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from logging import Logger
 from typing import Any, TypedDict, get_args
 
 from aiohttp import ClientError
@@ -20,6 +19,8 @@ from homeassistant.helpers.update_coordinator import (
 from .api import FreeSleepAPI
 from .constants import RELEASES_INTERVAL_S, SLEEP_SCORE_INTERVAL_S, PodSide
 from .logger import log
+
+POLL_INTERVAL_S = 30
 
 
 class PodState(TypedDict):
@@ -43,9 +44,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
   def __init__(
     self,
     hass: HomeAssistant,
-    log: Logger,
     api: FreeSleepAPI,
-    update_interval: int = 30,
     config_entry: ConfigEntry | None = None,
   ) -> None:
     """
@@ -59,7 +58,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       log,
       name='Nightstand Coordinator',
       update_method=self._async_update_data,
-      update_interval=timedelta(seconds=update_interval),
+      update_interval=timedelta(seconds=POLL_INTERVAL_S),
       config_entry=config_entry,
     )
 

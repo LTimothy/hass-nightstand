@@ -11,9 +11,8 @@ from homeassistant.helpers.config_validation import (
 )
 
 from .api import FreeSleepAPI
-from .constants import CONF_UPDATE_INTERVAL, DOMAIN
+from .constants import DOMAIN
 from .coordinator import FreeSleepCoordinator
-from .logger import log
 from .pod import Pod
 from .websocket import PodEventListener
 
@@ -46,16 +45,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
   :return: True if setup was successful.
   """
   host = cast('str', entry.data.get(CONF_HOST))
-  update_interval = cast('int', entry.data.get(CONF_UPDATE_INTERVAL, 30))
 
   api = FreeSleepAPI(host, async_get_clientsession(hass))
-  coordinator = FreeSleepCoordinator(
-    hass,
-    log,
-    api,
-    update_interval=update_interval,
-    config_entry=entry,
-  )
+  coordinator = FreeSleepCoordinator(hass, api, config_entry=entry)
 
   await coordinator.async_config_entry_first_refresh()
   pod = Pod(hass, coordinator, entry, host)
@@ -68,7 +60,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
   await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
   entry.async_create_background_task(
-    hass, PodEventListener(hass, api, coordinator).run(), 'nightstand_events'
+    hass, PodEventListener(api, coordinator).run(), 'nightstand_events'
   )
 
   return True

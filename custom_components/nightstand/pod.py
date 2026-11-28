@@ -38,7 +38,6 @@ class Pod:
     :param entry: The configuration entry.
     :param host: The host address of the Free Sleep Pod device.
     """
-    self.hass = hass
     self.coordinator = coordinator
     self.api = coordinator.api
 
@@ -49,8 +48,8 @@ class Pod:
     self.host = host
     self.name = name
     self.sides = [
-      Side(hass, coordinator, self, 'left'),
-      Side(hass, coordinator, self, 'right'),
+      Side(coordinator, self, 'left'),
+      Side(coordinator, self, 'right'),
     ]
     # Side devices link to this one by registry id.
     self.device_id = (
@@ -146,7 +145,6 @@ class Side:
 
   def __init__(
     self,
-    hass: HomeAssistant,
     coordinator: DataUpdateCoordinator[PodState],
     pod: Pod,
     side: PodSide,
@@ -154,12 +152,10 @@ class Side:
     """
     Initialize the Free Sleep Pod side.
 
-    :param hass: The Home Assistant instance.
     :param coordinator: The data update coordinator for the pod.
     :param pod: The Free Sleep Pod instance.
     :param side: The side of the pod ('left' or 'right').
     """
-    self.hass = hass
     self.coordinator = coordinator
     self.pod = pod
     self.type = side

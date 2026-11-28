@@ -10,7 +10,12 @@ from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
-from aiohttp import ClientResponse, ClientResponseError, ClientSession
+from aiohttp import (
+  ClientResponse,
+  ClientResponseError,
+  ClientSession,
+  ClientWebSocketResponse,
+)
 from yarl import URL
 
 from .constants import (
@@ -42,6 +47,23 @@ def ws_url(host: str) -> str:
   return str(
     url.with_scheme(scheme).with_path(url.path.rstrip('/') + EVENTS_ENDPOINT)
   )
+
+
+async def receive_hello(ws: ClientWebSocketResponse) -> dict[str, Any]:
+  """
+  Read the first frame of the event stream and return its hello payload.
+
+  :raises ValueError: `no_hello` if the first frame is not a hello frame.
+  """
+  async with timeout(HELLO_TIMEOUT_S):
+    envelope = await ws.receive_json()
+  if (
+    not isinstance(envelope, dict)
+    or envelope.get('channel') != 'hello'
+    or not isinstance(envelope.get('payload'), dict)
+  ):
+    raise ValueError('no_hello')
+  return envelope['payload']
 
 
 class FreeSleepAPI:
@@ -311,18 +333,9 @@ class FreeSleepAPI:
         timeout(HELLO_TIMEOUT_S),
         self.session.ws_connect(url) as ws,
       ):
-        envelope = await ws.receive_json()
+        return await receive_hello(ws)
     except Exception as error:
       raise ValueError('cannot_connect') from error
-
-    if (
-      not isinstance(envelope, dict)
-      or envelope.get('channel') != 'hello'
-      or not isinstance(envelope.get('payload'), dict)
-    ):
-      raise ValueError('cannot_connect')
-
-    return envelope['payload']
 
   async def update_device_status(self, json_data: dict[str, Any]) -> None:
     """
@@ -346,19 +359,6 @@ class FreeSleepAPI:
     url = f'{self.host}{SETTINGS_ENDPOINT}'
     log.debug(
       f'Updating settings on device at "{url}" with data "{json_data}".'
-    )
-
-    await self.post(url, json_data)
-
-  async def update_services(self, json_data: dict[str, Any]) -> None:
-    """
-    Update the services on the Free Sleep device.
-
-    :param json_data: The JSON data representing the new services.
-    """
-    url = f'{self.host}{SERVICES_ENDPOINT}'
-    log.debug(
-      f'Updating services on device at "{url}" with data "{json_data}".'
     )
 
     await self.post(url, json_data)

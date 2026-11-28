@@ -309,22 +309,6 @@ async def test_update_settings(
   assert_last_call(http, 'POST', url('/api/settings'), data=json_data)
 
 
-async def test_update_services(
-  api: FreeSleepAPI,
-  http: AiohttpClientMocker,
-  url: Url,
-) -> None:
-  """Test updating device services."""
-  json_data = {
-    'biometrics': {'enabled': True},
-  }
-
-  http.post(url('/api/services'), status=204)
-
-  await api.update_services(json_data)
-  assert_last_call(http, 'POST', url('/api/services'), data=json_data)
-
-
 async def test_run_jobs(
   http: AiohttpClientMocker,
   url: Url,

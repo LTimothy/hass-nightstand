@@ -50,6 +50,3 @@ BUTTON_EVENT_TYPES: Final = {
   'bottom': 'minus',
   'middle': 'center',
 }
-
-
-CONF_UPDATE_INTERVAL: Final = 'update_interval'
