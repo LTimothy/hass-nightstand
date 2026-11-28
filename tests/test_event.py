@@ -13,6 +13,7 @@ from syrupy import SnapshotAssertion
 from custom_components.nightstand.constants import DOMAIN
 from custom_components.nightstand.event import SIDE_EVENTS
 from tests.fake_pod import FakePod
+from tests.helpers import Json
 from tests.test_websocket import coordinator_of
 
 
@@ -304,7 +305,7 @@ async def test_pod_5_tap_and_record_fire_once(
   fake_pod: FakePod, presses: list[str], clock: list[float], first: str
 ) -> None:
   """A tap and the record of the same press fire once, in either order."""
-  frames = {
+  frames: dict[str, tuple[str, Json]] = {
     'tap': ('tap', {'side': 'left', 'gesture': 'tripleTap'}),
     'record': (
       'button',
