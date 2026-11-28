@@ -27,10 +27,26 @@
   "entity": {
     "event": {
       "cover_buttons": {
-        "name": "Cover buttons"
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "center": "Center",
+              "minus": "Minus",
+              "plus": "Plus"
+            }
+          }
+        }
       },
       "taps": {
-        "name": "Taps"
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "double_tap": "Double tap",
+              "quad_tap": "Quad tap",
+              "triple_tap": "Triple tap"
+            }
+          }
+        }
       }
     }
   }

@@ -61,7 +61,7 @@ SIDE_EVENTS: tuple[FreeSleepEventDescription, ...] = (
     channel='button',
     payload_key='button',
     type_map=BUTTON_EVENT_TYPES,
-    attributes=('clicks', 'source'),
+    attributes=('clicks',),
   ),
 )
 
@@ -79,11 +79,18 @@ async def async_setup_entry(
   :param async_add_entities: Callback to add entities.
   """
   pod, coordinator = hass.data[DOMAIN][entry.entry_id]
+  status = coordinator.data['status']
+  # Only a Pod 5 cover or hub sends button frames.
+  has_buttons = 'Pod 5' in (
+    status.get('coverVersion'),
+    status.get('hubVersion'),
+  )
 
   async_add_entities(
     FreeSleepSideEvent(coordinator, side, description)
     for side in pod.sides
     for description in SIDE_EVENTS
+    if has_buttons or description.key != 'cover_buttons'
   )
 
 

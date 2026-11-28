@@ -6,11 +6,24 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry
+from homeassistant.helpers import entity_registry, translation
 from pytest_homeassistant.common import MockConfigEntry
 from syrupy import SnapshotAssertion
 
+from custom_components.nightstand.constants import DOMAIN
+from custom_components.nightstand.event import SIDE_EVENTS
 from tests.fake_pod import FakePod
+
+
+@pytest.fixture
+def mock_device_status(
+  mock_device_status: dict[str, Any], request: pytest.FixtureRequest
+) -> dict[str, Any]:
+  """Use a Pod 5 cover unless a test overrides the device status."""
+  mock_device_status.update(
+    getattr(request, 'param', {'coverVersion': 'Pod 5'})
+  )
+  return mock_device_status
 
 
 async def test_event_platform(
@@ -66,7 +79,7 @@ async def test_button_event(
   pushed_integration: MockConfigEntry,  # noqa: ARG001
   fake_pod: FakePod,
 ) -> None:
-  """A button frame fires Cover buttons with its clicks and source."""
+  """A button frame fires Cover buttons with its clicks only."""
   await fake_pod.push(
     'button',
     {'side': 'right', 'button': 'top', 'clicks': 2, 'source': 'record'},
@@ -77,11 +90,9 @@ async def test_button_event(
   taps = hass.states.get('event.pod_4_right_side_taps')
   assert state is not None
   assert taps is not None
-  assert (
-    state.attributes['event_type'],
-    state.attributes['clicks'],
-    state.attributes['source'],
-  ) == ('plus', 2, 'record')
+  assert state.attributes['event_type'] == 'plus'
+  assert state.attributes['clicks'] == 2
+  assert 'source' not in state.attributes
   assert taps.state == 'unknown'
 
 
@@ -144,11 +155,11 @@ async def press(fake_pod: FakePod, source: str) -> None:
   await fake_pod.settle()
 
 
-def fired(hass: HomeAssistant) -> list[Any]:
-  """Return the state and source of the left cover buttons event."""
+def fired(hass: HomeAssistant) -> str:
+  """Return the state of the left cover buttons event."""
   state = hass.states.get('event.pod_4_left_side_cover_buttons')
   assert state is not None
-  return [state.state, state.attributes.get('source')]
+  return state.state
 
 
 @pytest.mark.usefixtures('pushed_integration')
@@ -167,7 +178,7 @@ async def test_log_echo_of_record_fires_once(
 async def test_log_alone_fires(hass: HomeAssistant, fake_pod: FakePod) -> None:
   """A log frame with no recent record frame fires."""
   await press(fake_pod, 'log')
-  assert fired(hass)[1] == 'log'
+  assert fired(hass) != 'unknown'
 
 
 @pytest.mark.usefixtures('pushed_integration')
@@ -180,4 +191,41 @@ async def test_log_after_window_fires(
   clock[0] += 31
   await press(fake_pod, 'log')
   assert fired(hass) != first
-  assert fired(hass)[1] == 'log'
+
+
+@pytest.mark.parametrize(
+  ('mock_device_status', 'expected'),
+  [
+    ({'hubVersion': 'Pod 4', 'coverVersion': 'Pod 4'}, 2),
+    ({'hubVersion': 'Pod 4', 'coverVersion': 'Pod 5'}, 4),
+    ({'hubVersion': 'Pod 5', 'coverVersion': 'Version not found'}, 4),
+  ],
+  indirect=['mock_device_status'],
+)
+async def test_cover_buttons_only_with_buttons(
+  hass: HomeAssistant, integration: MockConfigEntry, expected: int
+) -> None:
+  """Cover buttons is added only on a Pod with a Pod 5 cover or hub."""
+  registry = entity_registry.async_get(hass)
+  events = [
+    entry
+    for entry in registry.entities.values()
+    if entry.config_entry_id == integration.entry_id and entry.domain == 'event'
+  ]
+
+  assert len(events) == expected
+
+
+async def test_event_types_translated(hass: HomeAssistant) -> None:
+  """Every event type has an English name."""
+  translations = await translation.async_get_translations(
+    hass, 'en', 'entity', [DOMAIN]
+  )
+
+  for description in SIDE_EVENTS:
+    for event_type in description.event_types or []:
+      key = (
+        f'component.{DOMAIN}.entity.event.{description.translation_key}'
+        f'.state_attributes.event_type.state.{event_type}'
+      )
+      assert key in translations
