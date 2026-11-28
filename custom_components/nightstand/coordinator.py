@@ -38,7 +38,7 @@ class PodState(TypedDict):
   presence: dict[PodSide, Any]
   sleep_score: dict[PodSide, int | None]
   sleep_record: dict[PodSide, dict[str, Any] | None]
-  next_alarm: dict[PodSide, Any] | None
+  next_alarm: dict[str, Any] | None
   releases: list[Any] | None
   missed_alarms: list[dict[str, Any]]
 
@@ -152,34 +152,22 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     vitals.
     """
     before = self.data['status'] if self.data else None
-    requests = [
-      self.api.fetch_device_status(),
-      self.api.fetch_settings(),
-      self.api.fetch_vitals('left'),
-      self.api.fetch_vitals('right'),
-      self.api.fetch_services(),
-      self.api.fetch_presence(),
-      self.api.fetch_next_alarm(),
-      self.api.fetch_missed_alarms(),
-    ]
-
     try:
-      (
-        status,
-        settings,
-        vitals_left,
-        vitals_right,
-        services,
-        presence,
-        next_alarm,
-        missed_alarms,
-      ) = await gather(*requests)
+      # In order, as requests share one lock, so a poll stops at a failure.
+      status = await self.api.fetch_device_status()
+      settings = await self.api.fetch_settings()
+      vitals_left = await self.api.fetch_vitals('left')
+      vitals_right = await self.api.fetch_vitals('right')
+      services = await self.api.fetch_services()
+      presence = await self.api.fetch_presence()
+      next_alarm = await self.api.fetch_next_alarm()
+      missed_alarms = await self.api.fetch_missed_alarms()
     except Exception as error:
       # Home Assistant logs the first failure and the recovery.
       message = f'Could not fetch data from "{self.api.host}": {error!r}'
       raise UpdateFailed(message) from error
 
-    # A status frame merged during the gather is newer than the poll.
+    # A status frame merged during the fetches is newer than the poll.
     if self.data and self.data['status'] is not before:
       status = self.data['status']
 

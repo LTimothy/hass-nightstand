@@ -40,11 +40,11 @@ def coordinator_of(hass: HomeAssistant) -> FreeSleepCoordinator:
 async def tick(hass: HomeAssistant, fake_pod: FakePod, seconds: int) -> None:
   """Fire time forward and wait for the poll it starts to finish."""
   coordinator = coordinator_of(hass)
-  polls = fake_pod.gets.count(PRESENCE)
+  polls = fake_pod.gets.count(STATUS)
   async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds))
   # The poll is done once it has scheduled the next one.
   await until(
-    lambda: fake_pod.gets.count(PRESENCE) > polls
+    lambda: fake_pod.gets.count(STATUS) > polls
     and coordinator._unsub_refresh is not None  # noqa: SLF001
   )
 
@@ -269,16 +269,18 @@ async def test_status_frame_during_poll_survives(
 ) -> None:
   """A device-status frame merged while a poll runs is not overwritten."""
   coordinator = coordinator_of(hass)
+  entered = asyncio.Event()
   gate = asyncio.Event()
   fetch_settings = coordinator.api.fetch_settings
 
   async def held() -> dict[str, Any]:
+    entered.set()
     await gate.wait()
     return await fetch_settings()
 
   with patch.object(coordinator.api, 'fetch_settings', held):
     task = hass.async_create_task(coordinator.async_refresh())
-    await until(lambda: fake_pod.gets.count(PRESENCE) >= 2)
+    await entered.wait()
     await fake_pod.push('device-status', {'wifiStrength': 1})
     await fake_pod.settle()
     gate.set()

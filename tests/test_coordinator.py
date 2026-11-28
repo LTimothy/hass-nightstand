@@ -101,3 +101,28 @@ async def test_failed_polls_leave_logging_to_home_assistant(
   ]
   assert len(errors) == 1
   assert 'refused' in errors[0].getMessage()
+
+
+async def test_poll_stops_at_the_first_failure(
+  hass: HomeAssistant,
+  api: FreeSleepAPI,
+  http: AiohttpClientMocker,
+  url: Url,
+) -> None:
+  """A poll whose first fetch fails makes no further requests."""
+  coordinator = FreeSleepCoordinator(hass, api)
+  http.get(url('/api/deviceStatus'), exc=ClientError('refused'))
+  for path in (
+    '/api/settings',
+    '/api/services',
+    '/api/metrics/vitals/summary',
+    '/api/metrics/presence',
+    '/api/alarms/next',
+    '/api/alarms/missed',
+  ):
+    http.get(url(path), json={})
+
+  await coordinator.async_refresh()
+  await hass.async_block_till_done()
+
+  assert [call[1].path for call in http.mock_calls] == ['/api/deviceStatus']
