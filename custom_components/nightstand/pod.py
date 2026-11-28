@@ -190,6 +190,9 @@ class Side:
       'settings': data['settings'][self.type],
       'vitals': data['vitals'][self.type],
       'presence': data['presence'][self.type],
+      'bed_temperature': (data['status'].get('sensorTemps') or {}).get(
+        f'{self.type}C'
+      ),
     }
 
   async def set_active(self, active: bool) -> None:

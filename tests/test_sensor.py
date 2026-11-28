@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant, State
@@ -10,6 +11,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from syrupy import SnapshotAssertion
 
 from custom_components.nightstand.constants import DOMAIN
+from tests.fake_pod import FakePod
 
 
 async def test_sensor_platform(
@@ -138,3 +140,75 @@ async def test_breathing_rate_off_by_default(
 
   assert entry is not None
   assert entry.disabled_by is entity_registry.RegistryEntryDisabler.INTEGRATION
+
+
+TEMPERATURES = [
+  ('sensor.pod_4_room_temperature', '22.5'),
+  ('sensor.pod_4_left_side_bed_temperature', '24.1'),
+  ('sensor.pod_4_right_side_bed_temperature', '23.8'),
+]
+
+
+@pytest.mark.usefixtures('integration')
+async def test_temperature_sensors(hass: HomeAssistant) -> None:
+  """Room and bed temperatures come from the status sensor temperatures."""
+  for entity_id, expected in TEMPERATURES:
+    sensor = hass.states.get(entity_id)
+    assert isinstance(sensor, State)
+    assert sensor.state == expected
+    assert sensor.attributes.get('unit_of_measurement') == '°C'
+    assert sensor.attributes.get('device_class') == 'temperature'
+    assert sensor.attributes.get('state_class') == 'measurement'
+
+
+@pytest.mark.parametrize(
+  ('sensor_temps', 'entity_ids'),
+  [
+    (None, [entity_id for entity_id, _value in TEMPERATURES]),
+    (
+      {'ambientC': 22.5},
+      [
+        'sensor.pod_4_left_side_bed_temperature',
+        'sensor.pod_4_right_side_bed_temperature',
+      ],
+    ),
+  ],
+)
+async def test_temperature_sensors_unknown_without_reading(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  sensor_temps: dict[str, float] | None,
+  entity_ids: list[str],
+) -> None:
+  """A temperature the Pod has not reported shows unknown."""
+  _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  new_data = deepcopy(coordinator.data)
+  new_data['status']['sensorTemps'] = sensor_temps
+
+  coordinator.async_set_updated_data(new_data)
+  await hass.async_block_till_done()
+
+  for entity_id in entity_ids:
+    sensor = hass.states.get(entity_id)
+    assert isinstance(sensor, State)
+    assert sensor.state == 'unknown'
+
+
+async def test_temperature_sensors_follow_status_frames(
+  hass: HomeAssistant,
+  pushed_integration: MockConfigEntry,  # noqa: ARG001
+  fake_pod: FakePod,
+  mock_device_status: dict[str, Any],
+) -> None:
+  """A device-status frame updates the temperatures without a fetch."""
+  fetches = len(fake_pod.gets)
+  await fake_pod.push(
+    'device-status',
+    {'sensorTemps': {**mock_device_status['sensorTemps'], 'leftC': 30.0}},
+  )
+  await fake_pod.settle()
+
+  sensor = hass.states.get('sensor.pod_4_left_side_bed_temperature')
+  assert isinstance(sensor, State)
+  assert sensor.state == '30.0'
+  assert len(fake_pod.gets) == fetches

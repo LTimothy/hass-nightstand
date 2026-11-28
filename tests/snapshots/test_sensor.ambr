@@ -3,6 +3,15 @@
   list([
     dict({
       'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
+      'entity_id': 'sensor.pod_4_left_side_bed_temperature',
+      'original_name': 'Bed temperature',
+      'translation_key': 'bed_temperature',
+      'unique_id': 'test_left_bed_temperature',
+    }),
+    dict({
+      'device_class': None,
       'disabled_by': <RegistryEntryDisabler.INTEGRATION: 'integration'>,
       'entity_category': None,
       'entity_id': 'sensor.pod_4_left_side_breathing_rate',
@@ -21,6 +30,15 @@
     }),
     dict({
       'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
+      'entity_id': 'sensor.pod_4_right_side_bed_temperature',
+      'original_name': 'Bed temperature',
+      'translation_key': 'bed_temperature',
+      'unique_id': 'test_right_bed_temperature',
+    }),
+    dict({
+      'device_class': None,
       'disabled_by': <RegistryEntryDisabler.INTEGRATION: 'integration'>,
       'entity_category': None,
       'entity_id': 'sensor.pod_4_right_side_breathing_rate',
@@ -36,6 +54,15 @@
       'original_name': 'Heart rate',
       'translation_key': 'heart_rate',
       'unique_id': 'test_right_heart_rate',
+    }),
+    dict({
+      'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
+      'entity_id': 'sensor.pod_4_room_temperature',
+      'original_name': 'Room temperature',
+      'translation_key': 'room_temperature',
+      'unique_id': 'test_room_temperature',
     }),
     dict({
       'device_class': None,

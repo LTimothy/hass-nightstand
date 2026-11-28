@@ -123,6 +123,14 @@ def mock_device_status() -> dict[str, Any]:
     'isPriming': False,
     'settings': {'v': 1, 'gainLeft': 400, 'gainRight': 400, 'ledBrightness': 0},
     'wifiStrength': 82,
+    'sensorTemps': {
+      'ambientC': 22.5,
+      'ambientF': 73,
+      'heatsinkC': 31.2,
+      'leftC': 24.1,
+      'rightC': 23.8,
+      'lastUpdated': '2026-04-26T10:12:34Z',
+    },
   }
 
 

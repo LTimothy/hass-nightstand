@@ -10,12 +10,13 @@ from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components.sensor import (
+  SensorDeviceClass,
   SensorEntity,
   SensorEntityDescription,
   SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
@@ -48,6 +49,17 @@ POD_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
     icon='mdi:information',
     get_value=lambda data: data['status']['freeSleep']['version'],
   ),
+  FreeSleepSensorDescription(
+    name='Room temperature',
+    key='room_temperature',
+    translation_key='room_temperature',
+    device_class=SensorDeviceClass.TEMPERATURE,
+    native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+    state_class=SensorStateClass.MEASUREMENT,
+    get_value=lambda data: (data['status'].get('sensorTemps') or {}).get(
+      'ambientC'
+    ),
+  ),
 )
 
 POD_SIDE_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
@@ -71,6 +83,15 @@ POD_SIDE_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
     icon='mdi:lungs',
     requires_presence=True,
     get_value=lambda data: data['vitals']['avgBreathingRate'],
+  ),
+  FreeSleepSensorDescription(
+    name='Bed temperature',
+    key='bed_temperature',
+    translation_key='bed_temperature',
+    device_class=SensorDeviceClass.TEMPERATURE,
+    native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+    state_class=SensorStateClass.MEASUREMENT,
+    get_value=lambda data: data['bed_temperature'],
   ),
 )
 
