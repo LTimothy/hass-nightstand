@@ -314,3 +314,24 @@ async def test_config_flow_same_host_twice(
   result = await start_user_flow(hass, fake_pod.url)
   assert result['type'] is FlowResultType.ABORT
   assert result['reason'] == 'already_configured'
+
+
+async def test_config_flow_strips_trailing_slash(
+  hass: HomeAssistant, fake_pod: FakePod
+) -> None:
+  """An address entered with a trailing slash is stored without it."""
+  result = await start_user_flow(hass, f' {fake_pod.url}/ ')
+  assert result['type'] is FlowResultType.CREATE_ENTRY
+  assert result['data'] == {CONF_HOST: fake_pod.url}
+
+
+async def test_config_flow_same_host_with_trailing_slash(
+  hass: HomeAssistant, fake_pod: FakePod
+) -> None:
+  """A trailing slash does not make a configured host look new."""
+  MockConfigEntry(domain=DOMAIN, data={CONF_HOST: fake_pod.url}).add_to_hass(
+    hass
+  )
+  result = await start_user_flow(hass, f'{fake_pod.url}/')
+  assert result['type'] is FlowResultType.ABORT
+  assert result['reason'] == 'already_configured'

@@ -67,6 +67,12 @@ async def validate_connection(url: str, hass: HomeAssistant) -> str:
   return name
 
 
+def clean_host(url: str) -> str:
+  """Return the address without surrounding spaces or a trailing slash."""
+  # Endpoint paths are appended to the host, so a trailing slash doubles up.
+  return url.strip().rstrip('/')
+
+
 async def validate_setup(
   user_input: dict[str, Any], hass: HomeAssistant
 ) -> tuple[str, dict[str, Any]]:
@@ -76,13 +82,13 @@ async def validate_setup(
   :param user_input: The user input from the config flow form.
   :param hass: The Home Assistant instance.
   """
-  url = user_input[CONF_HOST]
+  url = clean_host(user_input[CONF_HOST])
   if not (url.startswith(('http://', 'https://'))):
     raise ValueError('invalid_url')
 
   name = await validate_connection(url, hass)
 
-  return name, user_input
+  return name, {**user_input, CONF_HOST: url}
 
 
 class FreeSleepConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -103,7 +109,9 @@ class FreeSleepConfigFlow(ConfigFlow, domain=DOMAIN):
     errors: dict[str, str] = {}
 
     if user_input is not None:
-      self._async_abort_entries_match({CONF_HOST: user_input[CONF_HOST]})
+      self._async_abort_entries_match(
+        {CONF_HOST: clean_host(user_input[CONF_HOST])}
+      )
       try:
         name, data = await validate_setup(user_input, self.hass)
       except ValueError as error:
