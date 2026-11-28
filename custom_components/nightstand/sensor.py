@@ -109,6 +109,32 @@ POD_SIDE_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
     get_value=lambda data: data['sleep_score'],
   ),
   FreeSleepSensorDescription(
+    name='Got into bed',
+    key='entered_bed',
+    translation_key='entered_bed',
+    entity_registry_enabled_default=False,
+    device_class=SensorDeviceClass.TIMESTAMP,
+    icon='mdi:bed',
+    get_value=lambda data: (
+      dt_util.parse_datetime(data['sleep_record']['entered_bed_at'])
+      if data['sleep_record']
+      else None
+    ),
+  ),
+  FreeSleepSensorDescription(
+    name='Got out of bed',
+    key='left_bed',
+    translation_key='left_bed',
+    entity_registry_enabled_default=False,
+    device_class=SensorDeviceClass.TIMESTAMP,
+    icon='mdi:bed-empty',
+    get_value=lambda data: (
+      dt_util.parse_datetime(data['sleep_record']['left_bed_at'])
+      if data['sleep_record']
+      else None
+    ),
+  ),
+  FreeSleepSensorDescription(
     name='Next alarm',
     key='next_alarm',
     translation_key='next_alarm',

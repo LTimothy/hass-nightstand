@@ -31,6 +31,7 @@ class PodState(TypedDict):
   vitals: dict[PodSide, Any]
   presence: dict[PodSide, Any]
   sleep_score: dict[PodSide, int | None]
+  sleep_record: dict[PodSide, dict[str, Any] | None]
   next_alarm: dict[PodSide, Any] | None
   releases: list[Any] | None
   missed_alarms: list[dict[str, Any]]
@@ -204,13 +205,15 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     for side in get_args(PodSide):
       self._track_presence(side, bool(presence_dict[side].get('present')))
 
+    sleep_score, sleep_record = await self._fetch_sleep_score()
     return PodState(
       services=services,
       settings=settings,
       status=status,
       vitals=vitals_dict,
       presence=presence_dict,
-      sleep_score=await self._fetch_sleep_score(),
+      sleep_score=sleep_score,
+      sleep_record=sleep_record,
       next_alarm=next_alarm,
       releases=await self._fetch_releases(),
       missed_alarms=missed_alarms,
@@ -232,10 +235,16 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       log.warning(f'Could not fetch the Nightstand release list: {error}')
       return previous
 
-  async def _fetch_sleep_score(self) -> dict[PodSide, int | None]:
-    """Return the sleep scores, fetched at most every 15 minutes."""
-    previous: dict[PodSide, int | None] = (
-      self.data['sleep_score'] if self.data else {'left': None, 'right': None}
+  async def _fetch_sleep_score(
+    self,
+  ) -> tuple[dict[PodSide, int | None], dict[PodSide, dict[str, Any] | None]]:
+    """Return the sleep scores and records, fetched at most every 15 min."""
+    previous: tuple[
+      dict[PodSide, int | None], dict[PodSide, dict[str, Any] | None]
+    ] = (
+      (self.data['sleep_score'], self.data['sleep_record'])
+      if self.data
+      else ({'left': None, 'right': None}, {'left': None, 'right': None})
     )
     now = datetime.now(UTC)
     if (
@@ -256,7 +265,10 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       log.warning(f'Could not fetch the sleep score: {error}')
       return previous
 
-    return {'left': left, 'right': right}
+    return (
+      {'left': left[1], 'right': right[1]},
+      {'left': left[0], 'right': right[0]},
+    )
 
   def is_vitals_valid(self, side: PodSide, grace_minutes: int = 5) -> bool:
     """

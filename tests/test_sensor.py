@@ -344,6 +344,7 @@ async def test_sleep_score_kept_when_fetch_fails(
 
   assert coordinator.last_update_success
   assert coordinator.data['sleep_score'] == {'left': 92, 'right': 92}
+  assert coordinator.data['sleep_record']['left']['id'] == 2
 
 
 NEXT_ALARM = '/api/alarms/next'
@@ -446,3 +447,49 @@ async def test_missed_alarm_unknown_when_none(hass: HomeAssistant) -> None:
     assert isinstance(state, State)
     assert state.state == 'unknown'
     assert 'reason' not in state.attributes
+
+
+IN_BED = {
+  'sensor.pod_4_left_side_got_into_bed': '2026-11-27T06:10:00+00:00',
+  'sensor.pod_4_left_side_got_out_of_bed': '2026-11-27T14:40:00+00:00',
+}
+
+
+async def enable_in_bed(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+  """Turn the in-bed time sensors on and reload the entry."""
+  registry = entity_registry.async_get(hass)
+  for entity_id in IN_BED:
+    registry_entry = registry.async_get(entity_id)
+    assert registry_entry is not None
+    assert registry_entry.disabled_by is (
+      entity_registry.RegistryEntryDisabler.INTEGRATION
+    )
+    registry.async_update_entity(entity_id, disabled_by=None)
+  await hass.config_entries.async_reload(entry.entry_id)
+  await hass.async_block_till_done()
+
+
+async def test_in_bed_times_from_newest_record(
+  hass: HomeAssistant, integration: MockConfigEntry
+) -> None:
+  """Got into bed and Got out of bed come from the scored sleep record."""
+  await enable_in_bed(hass, integration)
+
+  for entity_id, expected in IN_BED.items():
+    state = hass.states.get(entity_id)
+    assert isinstance(state, State)
+    assert state.state == expected
+    assert state.attributes.get('device_class') == 'timestamp'
+
+
+@pytest.mark.parametrize('mock_sleep_records', [[]])
+async def test_in_bed_times_unknown_without_record(
+  hass: HomeAssistant, integration: MockConfigEntry
+) -> None:
+  """With no sleep record, both times are unknown."""
+  await enable_in_bed(hass, integration)
+
+  for entity_id in IN_BED:
+    state = hass.states.get(entity_id)
+    assert isinstance(state, State)
+    assert state.state == 'unknown'

@@ -196,6 +196,7 @@ class Side:
       'vitals': data['vitals'][self.type],
       'presence': data['presence'][self.type],
       'sleep_score': data['sleep_score'][self.type],
+      'sleep_record': data['sleep_record'][self.type],
       'next_alarm': (data['next_alarm'] or {}).get(self.type),
       'missed_alarm': max(
         (

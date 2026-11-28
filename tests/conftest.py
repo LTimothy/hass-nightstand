@@ -423,6 +423,7 @@ def mock_coordinator_data(
       'right': mock_presence['right'],
     },
     'sleep_score': {'left': 92, 'right': 92},
+    'sleep_record': {'left': None, 'right': None},
     'next_alarm': {'left': None, 'right': None},
     'releases': None,
     'missed_alarms': [],

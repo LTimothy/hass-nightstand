@@ -244,12 +244,15 @@ class FreeSleepAPI:
     body = await self.get(f'{self.host}{MISSED_ALARMS_ENDPOINT}')
     return body['missed']
 
-  async def fetch_sleep_score(self, side: PodSide) -> int | None:
+  async def fetch_sleep_score(
+    self, side: PodSide
+  ) -> tuple[dict[str, Any] | None, int | None]:
     """
-    Fetch the score of the newest sleep record for a side.
+    Fetch the newest sleep record for a side and its score.
 
     :param side: The side of the pod ("left" or "right").
-    :return: The score, or None with no recent record or the score off.
+    :return: The record, or None with no recent record, and the score, or
+      None without a record or with the score off.
     """
     start = datetime.now(UTC) - timedelta(hours=SLEEP_LOOKBACK_H)
     records = cast(
@@ -263,7 +266,7 @@ class FreeSleepAPI:
       ),
     )
     if not records:
-      return None
+      return None, None
 
     # Records come oldest first.
     night = records[-1]
@@ -275,7 +278,7 @@ class FreeSleepAPI:
         'endTime': night['left_bed_at'],
       },
     )
-    return score['score'] if score.get('active') else None
+    return night, score['score'] if score.get('active') else None
 
   async def fetch_releases(self) -> list[Any]:
     """
