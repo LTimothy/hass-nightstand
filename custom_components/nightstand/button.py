@@ -21,7 +21,7 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .constants import DOMAIN
-from .pod import Pod
+from .pod import Pod, Side
 
 
 @dataclass(frozen=True)
@@ -57,6 +57,26 @@ POD_BUTTONS: tuple[FreeSleepButtonDescription, ...] = (
 )
 
 
+@dataclass(frozen=True)
+class FreeSleepSideButtonDescription(ButtonEntityDescription):
+  """A class that describes Free Sleep Pod side button entities."""
+
+  name: str
+
+  handle: Callable[[Side], Awaitable[None]] | None = None
+
+
+SIDE_BUTTONS: tuple[FreeSleepSideButtonDescription, ...] = (
+  FreeSleepSideButtonDescription(
+    name='Stop alarm',
+    key='stop_alarm',
+    translation_key='stop_alarm',
+    icon='mdi:alarm-off',
+    handle=lambda side: side.stop_alarm(),
+  ),
+)
+
+
 async def async_setup_entry(
   hass: HomeAssistant,
   entry: ConfigEntry,
@@ -73,6 +93,11 @@ async def async_setup_entry(
   buttons = [
     FreeSleepButton(coordinator, pod, description)
     for description in POD_BUTTONS
+  ]
+  buttons += [
+    FreeSleepSideButton(coordinator, pod, side, description)
+    for side in pod.sides
+    for description in SIDE_BUTTONS
   ]
 
   async_add_entities(buttons, update_before_add=True)
@@ -119,3 +144,44 @@ class FreeSleepButton(CoordinatorEntity, ButtonEntity):
     """Handle the button press action."""
     if self.entity_description.handle:
       await self.entity_description.handle(self.pod)
+
+
+class FreeSleepSideButton(CoordinatorEntity, ButtonEntity):
+  """A class that represents a button for a Free Sleep Pod side."""
+
+  entity_description: FreeSleepSideButtonDescription
+
+  _attr_has_entity_name = True
+
+  def __init__(
+    self,
+    coordinator: DataUpdateCoordinator,
+    pod: Pod,
+    side: Side,
+    description: FreeSleepSideButtonDescription,
+  ) -> None:
+    """
+    Initialize the Free Sleep side button entity.
+
+    :param coordinator: The data update coordinator.
+    :param pod: The Free Sleep Pod instance.
+    :param side: The side of the pod.
+    :param description: The entity description.
+    """
+    super().__init__(coordinator)
+
+    self.pod = pod
+    self.side = side
+    self.entity_description = description
+    self._attr_name = description.name
+    self._attr_unique_id = f'{side.id}_{description.key}'
+
+  @property
+  def device_info(self) -> dict:
+    """Return device information for the side this button belongs to."""
+    return self.side.device_info
+
+  async def async_press(self) -> None:
+    """Handle the button press action."""
+    if self.entity_description.handle:
+      await self.entity_description.handle(self.side)

@@ -3,6 +3,13 @@
   list([
     dict({
       'device_class': None,
+      'entity_id': 'button.pod_4_left_stop_alarm',
+      'original_name': 'Stop alarm',
+      'translation_key': 'stop_alarm',
+      'unique_id': 'test_left_stop_alarm',
+    }),
+    dict({
+      'device_class': None,
       'entity_id': 'button.pod_4_prime',
       'original_name': 'Prime',
       'translation_key': 'prime',
@@ -14,6 +21,13 @@
       'original_name': 'Reboot',
       'translation_key': 'reboot',
       'unique_id': 'test_reboot',
+    }),
+    dict({
+      'device_class': None,
+      'entity_id': 'button.pod_4_right_stop_alarm',
+      'original_name': 'Stop alarm',
+      'translation_key': 'stop_alarm',
+      'unique_id': 'test_right_stop_alarm',
     }),
   ])
 # ---

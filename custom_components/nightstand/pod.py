@@ -229,6 +229,12 @@ class Side:
     data['settings'][self.type]['targetTemperatureF'] = temperature_f
     self.coordinator.async_set_updated_data(data)
 
+  async def stop_alarm(self) -> None:
+    """Stop the alarm vibration on this side of the Free Sleep Pod device."""
+    await self.pod.api.update_device_status(
+      {self.type: {'isAlarmVibrating': False}}
+    )
+
   async def set_away_mode(self, enabled: bool) -> None:
     """
     Enable or disable away mode for this side of the Free Sleep Pod device.

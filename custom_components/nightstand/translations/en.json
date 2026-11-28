@@ -49,6 +49,9 @@
       },
       "reboot": {
         "name": "Reboot"
+      },
+      "stop_alarm": {
+        "name": "Stop alarm"
       }
     },
     "climate": {

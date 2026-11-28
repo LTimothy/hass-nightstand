@@ -118,3 +118,30 @@ async def test_button_reboot(
     url(JOBS_ENDPOINT),
     ['reboot'],
   )
+
+
+async def test_button_stop_alarm(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,  # noqa: ARG001
+  http: AiohttpClientMocker,
+  url: Url,
+  assert_post: AssertPost,
+) -> None:
+  """Test `button.pod_4_left_stop_alarm`."""
+  button = hass.states.get('button.pod_4_left_stop_alarm')
+
+  assert button is not None
+  assert button.attributes.get('icon') == 'mdi:alarm-off'
+
+  http.post(url(DEVICE_STATUS_ENDPOINT), json={}, status=204)
+
+  await hass.services.async_call(
+    BUTTON_DOMAIN,
+    SERVICE_PRESS,
+    {ATTR_ENTITY_ID: 'button.pod_4_left_stop_alarm'},
+    blocking=True,
+  )
+
+  assert_post(
+    url(DEVICE_STATUS_ENDPOINT), {'left': {'isAlarmVibrating': False}}
+  )
