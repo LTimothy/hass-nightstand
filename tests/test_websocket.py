@@ -398,7 +398,7 @@ async def test_reconnect_backoff_doubles_to_the_cap_and_resets() -> None:
     async def __aexit__(self, *_: object) -> None:
       return None
 
-    def __aiter__(self) -> Stream:
+    def __aiter__(self) -> Self:
       return self
 
     async def __anext__(self) -> None:

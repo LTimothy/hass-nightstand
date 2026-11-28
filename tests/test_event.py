@@ -5,6 +5,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import entity_registry, translation
 from pytest_homeassistant.common import MockConfigEntry
@@ -47,7 +48,9 @@ async def test_event_platform(
         'original_name': entry.original_name,
         'entity_category': entry.entity_category,
         'disabled_by': entry.disabled_by,
-        'event_types': entry.capabilities,
+        'event_types': {
+          str(key): value for key, value in (entry.capabilities or {}).items()
+        },
       }
       for entry in registry.entities.values()
       if entry.config_entry_id == integration.entry_id
@@ -164,16 +167,33 @@ def fired(hass: HomeAssistant) -> str:
   return state.state
 
 
+@pytest.fixture
+def left_fired(hass: HomeAssistant) -> list[str]:
+  """Collect each event the left cover buttons fires; timestamps can repeat."""
+  fired_types: list[str] = []
+
+  def _changed(event: Event) -> None:
+    state = event.data['new_state']
+    if (
+      event.data['entity_id'] == 'event.pod_4_left_side_cover_buttons'
+      and state is not None
+      and state.attributes.get('event_type')
+    ):
+      fired_types.append(state.attributes['event_type'])
+
+  hass.bus.async_listen('state_changed', _changed)
+  return fired_types
+
+
 @pytest.mark.usefixtures('pushed_integration')
 async def test_log_echo_of_record_fires_once(
-  hass: HomeAssistant, fake_pod: FakePod, clock: list[float]
+  fake_pod: FakePod, clock: list[float], left_fired: list[str]
 ) -> None:
   """A log frame within 30 s of the record frame for that button is dropped."""
   await press(fake_pod, 'record')
-  first = fired(hass)
   clock[0] += 20
   await press(fake_pod, 'log')
-  assert fired(hass) == first
+  assert left_fired == ['plus']
 
 
 @pytest.mark.usefixtures('pushed_integration', 'clock')
@@ -185,29 +205,35 @@ async def test_log_alone_fires(hass: HomeAssistant, fake_pod: FakePod) -> None:
 
 @pytest.mark.usefixtures('pushed_integration')
 async def test_log_after_window_fires(
-  hass: HomeAssistant, fake_pod: FakePod, clock: list[float]
+  fake_pod: FakePod,
+  clock: list[float],
+  left_fired: list[str],
+  freezer: FrozenDateTimeFactory,
 ) -> None:
   """A log frame 31 s after the record frame fires."""
   await press(fake_pod, 'record')
-  first = fired(hass)
   clock[0] += 31
+  freezer.tick(31)
   await press(fake_pod, 'log')
-  assert fired(hass) != first
+  assert left_fired == ['plus', 'plus']
 
 
 @pytest.mark.usefixtures('pushed_integration')
 async def test_record_after_its_log_fires_once(
-  hass: HomeAssistant, fake_pod: FakePod, clock: list[float]
+  fake_pod: FakePod,
+  clock: list[float],
+  left_fired: list[str],
+  freezer: FrozenDateTimeFactory,
 ) -> None:
   """A record frame that arrives after the log frame of its press is dropped."""
   await press(fake_pod, 'log')
-  first = fired(hass)
   clock[0] += 20
   await press(fake_pod, 'record')
-  assert fired(hass) == first
+  assert left_fired == ['plus']
   clock[0] += 1
+  freezer.tick(21)
   await press(fake_pod, 'record')
-  assert fired(hass) != first
+  assert left_fired == ['plus', 'plus']
 
 
 async def test_events_unavailable_while_the_pod_is_down(
