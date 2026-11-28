@@ -225,7 +225,7 @@ class Side:
     await self.pod.api.update_device_status(json_data)
 
     data = self.coordinator.data
-    data['settings'][self.type]['targetTemperatureF'] = temperature_f
+    data['status'][self.type]['targetTemperatureF'] = temperature_f
     self.coordinator.async_set_updated_data(data)
 
   async def stop_alarm(self) -> None:
