@@ -37,7 +37,6 @@ class PodEventListener:
   async def run(self) -> None:
     """Connect, read frames and reconnect with backoff until cancelled."""
     delay = RECONNECT_MIN_S
-    connected = False
     lost = False
 
     while True:
@@ -47,7 +46,6 @@ class PodEventListener:
         ) as ws:
           await receive_hello(ws)
           await self._refresh()
-          connected = True
           delay = RECONNECT_MIN_S
           if lost:
             log.info(f'Event stream to "{self.api.host}" is back.')
@@ -64,13 +62,12 @@ class PodEventListener:
       except Exception as error:  # noqa: BLE001
         log.debug(f'Event stream to "{self.api.host}" failed: {error}')
 
-      if connected and not lost:
+      if not lost:
         log.warning(
-          f'Event stream to "{self.api.host}" was lost, polling until it '
+          f'Event stream to "{self.api.host}" is down, polling until it '
           'returns.'
         )
         lost = True
-      connected = False
-      await self.coordinator.async_request_refresh()
+        await self.coordinator.async_request_refresh()
       await asyncio.sleep(delay)
       delay = min(delay * 2, RECONNECT_MAX_S)
