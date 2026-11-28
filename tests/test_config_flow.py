@@ -268,26 +268,24 @@ async def start_user_flow(hass: HomeAssistant, host: str) -> ConfigFlowResult:
   'hello',
   [
     {'ts': 'x'},
-    {'ts': 'x', 'server': 'nightstand', 'version': '3.11.1'},
     {'ts': 'x', 'server': 'other', 'version': '9.0.0'},
-    {'ts': 'x', 'server': 'nightstand', 'version': 'not a version'},
   ],
 )
 async def test_config_flow_refuses_unsupported_server(
   hass: HomeAssistant, fake_pod: FakePod, hello: dict[str, Any]
 ) -> None:
-  """Servers that are not Nightstand 3.12.0 or newer are refused."""
+  """A hello without the Nightstand server field is refused."""
   fake_pod.hello = hello
   result = await start_user_flow(hass, fake_pod.url)
   assert result['type'] is FlowResultType.FORM
   assert result['errors'] == {CONF_HOST: 'unsupported_server'}
 
 
-@pytest.mark.parametrize('version', ['3.12.0', '3.12.1', '3.13.0'])
+@pytest.mark.parametrize('version', ['3.11.1', '3.12.0', 'not a version'])
 async def test_config_flow_accepts_supported_server(
   hass: HomeAssistant, fake_pod: FakePod, version: str
 ) -> None:
-  """Nightstand 3.12.0 and newer are accepted."""
+  """Any hello from Nightstand is accepted, including dev builds."""
   fake_pod.hello = {'ts': 'x', 'server': 'nightstand', 'version': version}
   result = await start_user_flow(hass, fake_pod.url)
   assert result['type'] is FlowResultType.CREATE_ENTRY

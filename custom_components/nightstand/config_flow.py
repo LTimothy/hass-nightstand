@@ -8,14 +8,13 @@ for the Free Sleep Pod integration.
 from typing import Any
 
 import probatio
-from awesomeversion import AwesomeVersion, AwesomeVersionException
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import FreeSleepAPI
-from .constants import DOMAIN, MIN_SERVER_VERSION
+from .constants import DOMAIN
 from .logger import log
 
 CONFIG_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): str})
@@ -26,16 +25,10 @@ def check_server(hello: dict[str, Any]) -> None:
   Check that the hello frame comes from a supported Nightstand server.
 
   :param hello: The hello payload from the event stream.
-  :raises ValueError: `unsupported_server` for any other server or version.
+  :raises ValueError: `unsupported_server` for any other server.
   """
-  try:
-    supported = hello.get('server') == 'nightstand' and AwesomeVersion(
-      str(hello.get('version', '0'))
-    ) >= AwesomeVersion(MIN_SERVER_VERSION)
-  except AwesomeVersionException:
-    supported = False
-
-  if not supported:
+  # Builds with the event channels send `server`; dev builds lag on version.
+  if hello.get('server') != 'nightstand':
     raise ValueError('unsupported_server')
 
 
