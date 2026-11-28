@@ -7,7 +7,7 @@ from homeassistant.helpers import entity_registry
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from syrupy import SnapshotAssertion
 
-from custom_components.free_sleep.constants import (
+from custom_components.nightstand.constants import (
   DOMAIN,
 )
 

@@ -2,7 +2,7 @@
 
 from typing import Final, Literal
 
-DOMAIN: Final = 'free_sleep'
+DOMAIN: Final = 'nightstand'
 
 EXECUTE_SERVICE: Final = 'execute'
 SET_SCHEDULE_SERVICE: Final = 'set_schedule'

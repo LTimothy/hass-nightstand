@@ -9,7 +9,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from syrupy import SnapshotAssertion
 
-from custom_components.free_sleep import DOMAIN, async_setup, async_setup_entry
+from custom_components.nightstand import DOMAIN, async_setup, async_setup_entry
 from tests.helpers import Url
 
 
@@ -55,7 +55,7 @@ async def test_async_setup_entry(
 
   with (
     patch(
-      'custom_components.free_sleep.FreeSleepCoordinator.async_config_entry_first_refresh',
+      'custom_components.nightstand.FreeSleepCoordinator.async_config_entry_first_refresh',
       autospec=True,
       side_effect=refresh,
     ),

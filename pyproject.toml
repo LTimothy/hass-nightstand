@@ -1,10 +1,11 @@
 [project]
-name = "hass-free-sleep"
-version = "0.7.0"
-description = "Home Assistant integration for Free Sleep"
+name = "hass-nightstand"
+version = "0.1.0"
+description = "Home Assistant integration for Nightstand"
 license = "MIT"
 authors = [
-  { name = "Maarten Zuidhoorn", email = "maarten@zuidhoorn.com" }
+  { name = "Maarten Zuidhoorn", email = "maarten@zuidhoorn.com" },
+  { name = "Timothy Lee", email = "timothyl@berkeley.edu" }
 ]
 readme = "README.md"
 requires-python = ">=3.14,<4.0"

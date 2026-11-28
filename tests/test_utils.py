@@ -3,7 +3,7 @@
 import pytest
 from homeassistant.const import UnitOfTemperature
 
-from custom_components.free_sleep.utils import (
+from custom_components.nightstand.utils import (
   schedule_to_fahrenheit,
   unit_to_fahrenheit,
 )

@@ -8,7 +8,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .api import FreeSleepAPI
-from .constants import PodSide
+from .constants import DOMAIN, PodSide
 from .coordinator import PodState
 from .logger import log
 
@@ -59,7 +59,7 @@ class Pod:
     :return: A dictionary containing device information.
     """
     return {
-      'identifiers': {(self.manufacturer, self.id)},
+      'identifiers': {(DOMAIN, self.id)},
       'name': self.name,
       'manufacturer': self.manufacturer,
       'model': self.model,
@@ -188,11 +188,11 @@ class Side:
     :return: A dictionary containing device information.
     """
     return {
-      'identifiers': {(self.pod.manufacturer, self.id)},
+      'identifiers': {(DOMAIN, self.id)},
       'name': self.name,
       'manufacturer': self.pod.manufacturer,
       'model': self.pod.model,
-      'via_device': (self.pod.manufacturer, self.pod.id),
+      'via_device': (DOMAIN, self.pod.id),
     }
 
   def get_side_data(self, data: PodState) -> dict[str, Any]:

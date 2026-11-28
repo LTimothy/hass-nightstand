@@ -4,7 +4,7 @@ execute:
       required: true
       selector:
         device:
-          integration: free_sleep
+          integration: nightstand
           multiple: false
           entity:
             domain: update
@@ -27,7 +27,7 @@ set_schedule:
       required: true
       selector:
         device:
-          integration: free_sleep
+          integration: nightstand
           multiple: true
           entity:
             domain: climate

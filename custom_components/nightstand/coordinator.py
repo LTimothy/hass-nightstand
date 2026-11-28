@@ -58,7 +58,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     super().__init__(
       hass,
       log,
-      name='Free Sleep Coordinator',
+      name='Nightstand Coordinator',
       update_method=self._async_update_data,
       update_interval=timedelta(seconds=update_interval),
       config_entry=config_entry,

@@ -21,8 +21,8 @@ from pytest_homeassistant_custom_component.syrupy import (
 from syrupy import SnapshotAssertion
 from yarl import URL
 
-from custom_components.free_sleep import DOMAIN, FreeSleepAPI
-from custom_components.free_sleep.constants import SERVER_INFO_URL
+from custom_components.nightstand import DOMAIN, FreeSleepAPI
+from custom_components.nightstand.constants import SERVER_INFO_URL
 from tests.helpers import AssertPost, Json, Url
 
 

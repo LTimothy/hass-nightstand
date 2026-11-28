@@ -8,8 +8,8 @@ import pytest
 from aiohttp import ClientResponse, ClientResponseError
 from aioresponses import aioresponses
 
-from custom_components.free_sleep.api import FreeSleepAPI
-from custom_components.free_sleep.constants import PodSide
+from custom_components.nightstand.api import FreeSleepAPI
+from custom_components.nightstand.constants import PodSide
 from tests.helpers import Json, Url
 
 
@@ -266,7 +266,7 @@ async def test_fetch_vitals(
   )
 
   with patch(
-    'custom_components.free_sleep.api.datetime',
+    'custom_components.nightstand.api.datetime',
     wraps=datetime,
   ) as mock_datetime:
     mock_datetime.now.return_value = frozen_now
@@ -329,7 +329,7 @@ async def test_fetch_latest_version(
   http.get(url('/custom/github/server-info.json'), payload=mock_latest_version)
 
   with patch(
-    'custom_components.free_sleep.api.SERVER_INFO_URL',
+    'custom_components.nightstand.api.SERVER_INFO_URL',
     url('/custom/github/server-info.json'),
   ):
     result = await api.fetch_latest_version()

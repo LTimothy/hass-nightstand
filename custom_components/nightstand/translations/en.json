@@ -1,24 +1,24 @@
 {
   "config": {
     "abort": {
-      "reconfigure_successful": "The Free Sleep integration has been successfully reconfigured."
+      "reconfigure_successful": "The Nightstand integration has been successfully reconfigured."
     },
     "error": {
-      "cannot_connect": "Unable to connect to the Free Sleep device. Please check the URL and ensure the device is reachable.",
+      "cannot_connect": "Unable to connect to the Nightstand device. Please check the URL and ensure the device is reachable.",
       "invalid_url": "The host URL must start with `http://` or `https://`."
     },
     "step": {
       "reconfigure": {
-        "title": "Reconfigure Free Sleep",
-        "description": "Enter the URL of your Free Sleep device, including the protocol and port (e.g., http://10.0.0.5:3000). Optionally, you can adjust the update interval (in seconds).",
+        "title": "Reconfigure Nightstand",
+        "description": "Enter the URL of your Nightstand device, including the protocol and port (e.g., http://10.0.0.5:3000). Optionally, you can adjust the update interval (in seconds).",
         "data": {
           "host": "Host URL",
           "update_interval": "Update interval (seconds, optional)"
         }
       },
       "user": {
-        "title": "Configure Free Sleep",
-        "description": "Enter the URL of your Free Sleep device, including the protocol and port (e.g., http://10.0.0.5:3000). Optionally, you can adjust the update interval (in seconds).",
+        "title": "Configure Nightstand",
+        "description": "Enter the URL of your Nightstand device, including the protocol and port (e.g., http://10.0.0.5:3000). Optionally, you can adjust the update interval (in seconds).",
         "data": {
           "host": "Host URL",
           "update_interval": "Update interval (seconds, optional)"
@@ -114,11 +114,11 @@
   "services": {
     "execute": {
       "name": "Execute command",
-      "description": "Executes a command on the Free Sleep device. Note that this is a low-level operation and should be used with caution.",
+      "description": "Executes a command on the Nightstand device. Note that this is a low-level operation and should be used with caution.",
       "fields": {
         "command": {
           "name": "Command",
-          "description": "The command to execute on the Free Sleep device."
+          "description": "The command to execute on the Nightstand device."
         },
         "pod": {
           "name": "Pod",
@@ -132,7 +132,7 @@
     },
     "set_schedule": {
       "name": "Set schedule",
-      "description": "Sets the temperature schedule for the Free Sleep device, for the specified days and times.",
+      "description": "Sets the temperature schedule for the Nightstand device, for the specified days and times.",
       "fields": {
         "day_of_week": {
           "name": "Day of Week",
@@ -140,7 +140,7 @@
         },
         "schedule": {
           "name": "Schedule",
-          "description": "The temperature schedule to set, as object containing a `temperatures`, `power`, and/or `alarm` property. Note that temperatures are expected to be in the unit used in your Home Assistant instance. Refer to the Free Sleep API documentation for more details."
+          "description": "The temperature schedule to set, as object containing a `temperatures`, `power`, and/or `alarm` property. Note that temperatures are expected to be in the unit used in your Home Assistant instance. Refer to the Nightstand API documentation for more details."
         },
         "side": {
           "name": "Side",

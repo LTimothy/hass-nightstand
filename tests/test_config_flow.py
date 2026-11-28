@@ -12,12 +12,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.free_sleep import CONF_UPDATE_INTERVAL
-from custom_components.free_sleep.config_flow import (
+from custom_components.nightstand import CONF_UPDATE_INTERVAL
+from custom_components.nightstand.config_flow import (
   validate_connection,
   validate_setup,
 )
-from custom_components.free_sleep.constants import (
+from custom_components.nightstand.constants import (
   DEVICE_STATUS_ENDPOINT,
   DOMAIN,
 )
@@ -28,12 +28,12 @@ from tests.helpers import Url
 def skip_setup() -> Generator[None]:
   """Skip setup of the integration."""
   with (
-    patch('custom_components.free_sleep.async_setup', return_value=True),
+    patch('custom_components.nightstand.async_setup', return_value=True),
     patch(
-      'custom_components.free_sleep.async_setup_entry',
+      'custom_components.nightstand.async_setup_entry',
       return_value=True,
     ),
-    patch('custom_components.free_sleep.async_unload_entry', return_value=True),
+    patch('custom_components.nightstand.async_unload_entry', return_value=True),
   ):
     yield
 

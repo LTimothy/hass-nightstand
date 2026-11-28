@@ -9,9 +9,9 @@ from aioresponses import aioresponses
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.free_sleep.api import FreeSleepAPI
-from custom_components.free_sleep.constants import DOMAIN
-from custom_components.free_sleep.coordinator import FreeSleepCoordinator
+from custom_components.nightstand.api import FreeSleepAPI
+from custom_components.nightstand.constants import DOMAIN
+from custom_components.nightstand.coordinator import FreeSleepCoordinator
 from tests.helpers import Url
 
 
