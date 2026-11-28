@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
-from aiohttp import ClientResponse, ClientSession
+from aiohttp import ClientResponse, ClientResponseError, ClientSession
 from yarl import URL
 
 from .constants import (
@@ -18,6 +18,7 @@ from .constants import (
   EVENTS_ENDPOINT,
   HELLO_TIMEOUT_S,
   JOBS_ENDPOINT,
+  NEXT_ALARM_ENDPOINT,
   PRESENCE_ENDPOINT,
   SERVICES_ENDPOINT,
   SETTINGS_ENDPOINT,
@@ -172,6 +173,20 @@ class FreeSleepAPI:
     log.debug(f'Fetching presence data from device at "{url}".')
 
     return await self.get(url)
+
+  async def fetch_next_alarm(self) -> dict[str, Any] | None:
+    """
+    Fetch the next scheduled alarm for each side.
+
+    :return: The alarm for each side, or None if the server has no route.
+    """
+    try:
+      return await self.get(f'{self.host}{NEXT_ALARM_ENDPOINT}')
+    except ClientResponseError as error:
+      # Servers before the route answer 404.
+      if error.status == 404:
+        return None
+      raise
 
   async def fetch_sleep_score(self, side: PodSide) -> int | None:
     """

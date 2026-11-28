@@ -58,6 +58,8 @@ async def test_presence_false_since_cleared_on_refresh(  # noqa: PLR0913
   http.get(url('/api/settings'), json=mock_settings)
   http.get(url('/api/services'), json=mock_services)
   http.get(url('/api/metrics/vitals/summary'), json=mock_vitals)
+  http.get(url('/api/alarms/next'), json={'left': None, 'right': None})
+  http.get(url('/api/metrics/sleep'), json=[])
   http.get(
     url('/api/metrics/presence'),
     json={
@@ -68,5 +70,6 @@ async def test_presence_false_since_cleared_on_refresh(  # noqa: PLR0913
 
   await coordinator.async_refresh()
 
+  assert coordinator.last_update_success
   assert 'left' not in coordinator.presence_false_since
   assert 'right' not in coordinator.presence_false_since

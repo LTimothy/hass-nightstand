@@ -26,8 +26,8 @@ One device for the Pod and one for each side of the bed.
 
 - Each side: temperature and power, away mode, presence, bed temperature,
   heart rate, breathing rate (off by default), sleep score (off by default),
-  Alarm ringing, a Stop alarm button, and events for taps and, with a Pod 5
-  cover or hub, cover buttons
+  the next alarm scheduled, Alarm ringing, a Stop alarm button, and events
+  for taps and, with a Pod 5 cover or hub, cover buttons
 - Pod: priming, water level, room temperature, LED brightness, daily priming
   and its time, restart before priming, Prime now, Restart, and the
   Nightstand version
@@ -43,6 +43,10 @@ Sleep score is the 0 to 100 score of the newest sleep record that ended in
 the last 48 hours. Nightstand writes a night's record by noon, Pod time, and
 the score is checked every 15 minutes. It needs Biometrics and the Sleep
 score feature turned on in Nightstand.
+
+A side that is off when its next alarm comes rings only if Ring alarms when
+the side is off is turned on in Nightstand. Next alarm is unavailable on
+Nightstand versions that do not report it.
 
 ## Notes
 

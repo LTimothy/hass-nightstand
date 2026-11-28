@@ -332,6 +332,12 @@ def mock_sleep_score() -> dict[str, Any]:
 
 
 @pytest.fixture
+def mock_next_alarm() -> dict[str, Any]:
+  """Fixture to provide a mock next alarm response."""
+  return {'left': {'at': '2026-11-28T07:00:00-08:00'}, 'right': None}
+
+
+@pytest.fixture
 def mock_coordinator_data(
   mock_device_status: dict[str, Any],
   mock_settings: dict[str, Any],
@@ -353,6 +359,7 @@ def mock_coordinator_data(
       'right': mock_presence['right'],
     },
     'sleep_score': {'left': 92, 'right': 92},
+    'next_alarm': {'left': None, 'right': None},
   }
 
 
@@ -384,6 +391,7 @@ async def integration(  # noqa: PLR0913
   mock_presence: dict[str, Any],
   mock_sleep_records: list[dict[str, Any]],
   mock_sleep_score: dict[str, Any],
+  mock_next_alarm: dict[str, Any],
   mock_config_entry: MockConfigEntry,
 ) -> MockConfigEntry:
   """
@@ -399,6 +407,7 @@ async def integration(  # noqa: PLR0913
   http.get(url('/api/metrics/presence'), json=mock_presence)
   http.get(url('/api/metrics/sleep'), json=mock_sleep_records)
   http.get(url('/api/metrics/sleep-score'), json=mock_sleep_score)
+  http.get(url('/api/alarms/next'), json=mock_next_alarm)
 
   mock_config_entry.add_to_hass(hass)
 
@@ -418,6 +427,7 @@ async def fake_pod(  # noqa: PLR0913
   mock_presence: dict[str, Any],
   mock_sleep_records: list[dict[str, Any]],
   mock_sleep_score: dict[str, Any],
+  mock_next_alarm: dict[str, Any],
 ) -> FakePod:
   """Fixture to run a local fake Pod on a real socket."""
   pod = FakePod(
@@ -429,6 +439,7 @@ async def fake_pod(  # noqa: PLR0913
       '/api/metrics/presence': mock_presence,
       '/api/metrics/sleep': mock_sleep_records,
       '/api/metrics/sleep-score': mock_sleep_score,
+      '/api/alarms/next': mock_next_alarm,
     }
   )
   server = await aiohttp_server(pod.app)

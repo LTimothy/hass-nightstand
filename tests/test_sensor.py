@@ -344,3 +344,72 @@ async def test_sleep_score_kept_when_fetch_fails(
 
   assert coordinator.last_update_success
   assert coordinator.data['sleep_score'] == {'left': 92, 'right': 92}
+
+
+NEXT_ALARM = '/api/alarms/next'
+
+
+@pytest.mark.usefixtures('integration')
+async def test_next_alarm(hass: HomeAssistant) -> None:
+  """Next alarm shows each side's next scheduled alarm, or unknown."""
+  left = hass.states.get('sensor.pod_4_left_side_next_alarm')
+  assert isinstance(left, State)
+  assert left.state == '2026-11-28T15:00:00+00:00'
+  assert left.attributes.get('device_class') == 'timestamp'
+
+  right = hass.states.get('sensor.pod_4_right_side_next_alarm')
+  assert isinstance(right, State)
+  assert right.state == 'unknown'
+
+
+async def test_next_alarm_unavailable_on_older_server(
+  hass: HomeAssistant,
+  fake_pod: FakePod,
+) -> None:
+  """A server without the next alarm route still sets up."""
+  del fake_pod.rest[NEXT_ALARM]
+  entry = MockConfigEntry(
+    domain=DOMAIN, data={'host': fake_pod.url}, version=0, minor_version=1
+  )
+  entry.add_to_hass(hass)
+  assert await hass.config_entries.async_setup(entry.entry_id)
+  await hass.async_block_till_done()
+  await fake_pod.wait_connected()
+
+  sensor = hass.states.get('sensor.pod_4_left_side_next_alarm')
+  assert isinstance(sensor, State)
+  assert sensor.state == 'unavailable'
+  climate = hass.states.get('climate.pod_4_left_side_temperature')
+  assert isinstance(climate, State)
+  assert climate.state != 'unavailable'
+
+  await hass.config_entries.async_unload(entry.entry_id)
+  await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize(
+  ('channel', 'payload', 'fetches'),
+  [
+    ('job-event', {'jobName': 'setupJobs', 'status': 'ok'}, 1),
+    ('job-event', {'jobName': 'alarm-left', 'status': 'started'}, 1),
+    ('job-event', {'jobName': 'alarm-right', 'status': 'ok'}, 1),
+    ('job-event', {'jobName': 'setupJobs', 'status': 'fail'}, 0),
+    ('job-event', {'jobName': 'prime', 'status': 'ok'}, 0),
+    ('device-status', {'isPriming': True}, 0),
+  ],
+)
+async def test_next_alarm_refetched_on_job_events(  # noqa: PLR0913
+  hass: HomeAssistant,
+  pushed_integration: MockConfigEntry,  # noqa: ARG001
+  fake_pod: FakePod,
+  channel: str,
+  payload: dict[str, Any],
+  fetches: int,
+) -> None:
+  """Schedule rebuilds and alarm jobs refetch the next alarm."""
+  before = fake_pod.gets.count(NEXT_ALARM)
+  await fake_pod.push(channel, payload)
+  await fake_pod.settle()
+  await hass.async_block_till_done()
+
+  assert fake_pod.gets.count(NEXT_ALARM) - before == fetches

@@ -23,9 +23,11 @@ from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import (
   CoordinatorEntity,
 )
+from homeassistant.util import dt as dt_util
 
 from . import FreeSleepCoordinator
 from .constants import DOMAIN
+from .coordinator import PodState
 from .pod import Pod, Side
 
 
@@ -37,7 +39,8 @@ class FreeSleepSensorDescription(SensorEntityDescription):
   state_class: SensorStateClass | None = None
   requires_presence: bool = False
 
-  get_value: Callable[[dict[str, Any]], StateType] | None = None
+  get_value: Callable[[dict[str, Any]], Any] | None = None
+  is_available: Callable[[PodState], bool] | None = None
 
 
 POD_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
@@ -101,6 +104,19 @@ POD_SIDE_SENSORS: tuple[FreeSleepSensorDescription, ...] = (
     state_class=SensorStateClass.MEASUREMENT,
     icon='mdi:sleep',
     get_value=lambda data: data['sleep_score'],
+  ),
+  FreeSleepSensorDescription(
+    name='Next alarm',
+    key='next_alarm',
+    translation_key='next_alarm',
+    device_class=SensorDeviceClass.TIMESTAMP,
+    icon='mdi:alarm',
+    get_value=lambda data: (
+      dt_util.parse_datetime(data['next_alarm']['at'])
+      if data['next_alarm']
+      else None
+    ),
+    is_available=lambda data: data['next_alarm'] is not None,
   ),
 )
 
@@ -228,6 +244,14 @@ class FreeSleepSideSensor(
     :return: A dictionary containing device information.
     """
     return self.side.device_info
+
+  @property
+  def available(self) -> bool:
+    """Return whether the server provides this sensor's data."""
+    is_available = self.entity_description.is_available
+    return super().available and (
+      is_available is None or is_available(self.coordinator.data)
+    )
 
   @property
   def native_value(self) -> StateType:

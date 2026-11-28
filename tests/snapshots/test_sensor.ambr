@@ -30,6 +30,15 @@
     }),
     dict({
       'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
+      'entity_id': 'sensor.pod_4_left_side_next_alarm',
+      'original_name': 'Next alarm',
+      'translation_key': 'next_alarm',
+      'unique_id': 'test_left_next_alarm',
+    }),
+    dict({
+      'device_class': None,
       'disabled_by': <RegistryEntryDisabler.INTEGRATION: 'integration'>,
       'entity_category': None,
       'entity_id': 'sensor.pod_4_left_side_sleep_score',
@@ -63,6 +72,15 @@
       'original_name': 'Heart rate',
       'translation_key': 'heart_rate',
       'unique_id': 'test_right_heart_rate',
+    }),
+    dict({
+      'device_class': None,
+      'disabled_by': None,
+      'entity_category': None,
+      'entity_id': 'sensor.pod_4_right_side_next_alarm',
+      'original_name': 'Next alarm',
+      'translation_key': 'next_alarm',
+      'unique_id': 'test_right_next_alarm',
     }),
     dict({
       'device_class': None,

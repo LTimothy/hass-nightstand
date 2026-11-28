@@ -31,6 +31,7 @@ class PodState(TypedDict):
   vitals: dict[PodSide, Any]
   presence: dict[PodSide, Any]
   sleep_score: dict[PodSide, int | None]
+  next_alarm: dict[PodSide, Any] | None
 
 
 class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
@@ -108,6 +109,15 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       self.async_update_listeners()
       return
 
+    if channel == 'job-event':
+      name = str(payload.get('jobName', ''))
+      # A schedule rebuild or an alarm can move the next alarm.
+      if (
+        name == 'setupJobs' and payload.get('status') == 'ok'
+      ) or name.startswith('alarm-'):
+        self.hass.async_create_task(self.async_request_refresh())
+      return
+
     side = payload.get('side')
     if side not in get_args(PodSide):
       return
@@ -141,6 +151,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       self.api.fetch_vitals('right'),
       self.api.fetch_services(),
       self.api.fetch_presence(),
+      self.api.fetch_next_alarm(),
     ]
 
     try:
@@ -151,6 +162,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
         vitals_right,
         services,
         presence,
+        next_alarm,
       ) = await gather(*requests)
     except TimeoutError as error:
       log.error(
@@ -194,6 +206,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
       vitals=vitals_dict,
       presence=presence_dict,
       sleep_score=await self._fetch_sleep_score(),
+      next_alarm=next_alarm,
     )
 
   async def _fetch_sleep_score(self) -> dict[PodSide, int | None]:
