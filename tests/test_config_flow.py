@@ -136,7 +136,9 @@ async def test_config_flow_asks_only_for_address(hass: HomeAssistant) -> None:
     DOMAIN, context={'source': SOURCE_USER}
   )
 
-  assert list(result['data_schema'].schema) == [CONF_HOST]
+  schema = result['data_schema']
+  assert schema is not None
+  assert list(schema.schema) == [CONF_HOST]
 
 
 async def test_config_flow_failure(

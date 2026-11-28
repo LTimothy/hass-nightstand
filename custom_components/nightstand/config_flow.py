@@ -5,9 +5,8 @@ This is loaded by Home Assistant to handle the configuration flow
 for the Free Sleep Pod integration.
 """
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import probatio
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
@@ -17,7 +16,15 @@ from .api import FreeSleepAPI
 from .constants import DOMAIN
 from .logger import log
 
-CONFIG_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): str})
+if TYPE_CHECKING:
+  import probatio as vol
+else:
+  try:
+    import probatio as vol
+  except ImportError:  # Home Assistant before 2026.9 uses voluptuous.
+    import voluptuous as vol
+
+CONFIG_SCHEMA = vol.Schema({vol.Required(CONF_HOST): str})
 
 
 def check_server(hello: dict[str, Any]) -> None:
