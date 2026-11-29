@@ -200,7 +200,8 @@ class FreeSleepAPI:
     url = f'{self.host}{VITALS_SUMMARY_ENDPOINT}'
     log.debug(f'Fetching vitals for side "{side}" from device at "{url}".')
 
-    start_time = datetime.now(UTC) - timedelta(minutes=5)
+    # Readings arrive minutes apart, so a shorter window often holds none.
+    start_time = datetime.now(UTC) - timedelta(minutes=10)
     return await self.get(
       url,
       params={

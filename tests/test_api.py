@@ -224,7 +224,7 @@ async def test_fetch_vitals(
 ) -> None:
   """Test fetching device vitals."""
   frozen_now = datetime(2025, 1, 1, 12, 0, 0, tzinfo=UTC)
-  start_time = frozen_now - timedelta(minutes=5)
+  start_time = frozen_now - timedelta(minutes=10)
   start_time_str = start_time.strftime('%Y-%m-%dT%H:%M:%SZ')
 
   http.get(

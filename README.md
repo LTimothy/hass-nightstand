@@ -47,7 +47,7 @@ alarm time, Taps and Cover buttons.
 
 - Presence, heart rate, breathing rate and the temperatures need Biometrics
   turned on in Nightstand, and show as unknown after 5 minutes without a
-  report.
+  report, or 10 for heart rate and breathing rate.
 - Taps fires `double_tap`, `triple_tap` or `quad_tap`. Cover buttons fires
   `plus`, `minus` or `center`. A Pod 5 hub with a Pod 5 cover has no tap
   zones, so it has no Taps entity and its plus and minus arrive as Cover
