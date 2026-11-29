@@ -17,17 +17,14 @@ Not affiliated with, endorsed by, or supported by Eight Sleep, Inc.
 
 On Home Assistant 2026.11 or newer:
 
-1. Under Settings > Marketplace, select Add from link and enter
-   `https://github.com/LTimothy/hass-nightstand`. Custom repositories need
-   the GitHub connection.
+1. Under Settings > Marketplace, search for Nightstand and open it.
 2. Select Install, then enter the Pod's address with its port, for example
    `http://10.0.0.5:3000`.
 
 On Home Assistant 2025.11 to 2026.10, with HACS:
 
-1. In HACS, open the menu, choose Custom repositories, and add
-   `https://github.com/LTimothy/hass-nightstand` with the type Integration.
-2. Download Nightstand and restart Home Assistant.
+1. In HACS, search for Nightstand and open it.
+2. Select Download, then restart Home Assistant.
 3. Under Settings > Devices & services, add Nightstand and enter the Pod's
    address with its port.
 
