@@ -128,6 +128,26 @@ async def test_poll_stops_at_the_first_failure(
   assert [call[1].path for call in http.mock_calls] == ['/api/deviceStatus']
 
 
+async def test_write_during_a_poll_is_kept(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  http: AiohttpClientMocker,
+  url: Url,
+  monkeypatch: pytest.MonkeyPatch,
+) -> None:
+  """A poll that read the settings before a write does not undo the write."""
+  pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  http.post(url('/api/settings'), json={}, status=204)
+  fetch_services = coordinator.api.fetch_services
+
+  async def write_then_fetch() -> dict[str, Any]:
+    await pod.sides[0].set_away_mode(enabled=True)
+    return await fetch_services()
+
+  monkeypatch.setattr(coordinator.api, 'fetch_services', write_then_fetch)
+  await coordinator.async_refresh()
+
+  assert coordinator.data['settings']['left']['awayMode'] is True
 
 
 @pytest.mark.parametrize(

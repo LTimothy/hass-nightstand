@@ -72,6 +72,13 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     self.sleep_score_fetched_at: datetime | None = None
     self.releases_due_at: datetime | None = None
     self._event_listeners: list[Callable[[str, dict[str, Any]], None]] = []
+    self._writes = 0
+
+  @callback
+  def async_set_updated_data(self, data: PodState) -> None:
+    """Show a write at once, and keep it from a poll already under way."""
+    self._writes += 1
+    super().async_set_updated_data(data)
 
   def _track_presence(self, side: PodSide, present: bool) -> None:
     """Record when a side's presence was lost, for the vitals grace window."""
@@ -151,6 +158,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     vitals.
     """
     before = self.data.copy() if self.data else None
+    writes = self._writes
     try:
       # In order, as requests share one lock, so a poll stops at a failure.
       status = await self.api.fetch_device_status()
@@ -172,6 +180,10 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     # A frame merged during the fetches is newer than the poll.
     if self.data and before and self.data['status'] is not before['status']:
       status = self.data['status']
+    # So is a write, which changes the data in place.
+    if self.data and self._writes != writes:
+      status = self.data['status']
+      settings = self.data['settings']
 
     vitals_dict: dict[PodSide, Any] = {
       'left': vitals_left,
