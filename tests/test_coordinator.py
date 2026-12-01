@@ -126,3 +126,30 @@ async def test_poll_stops_at_the_first_failure(
   await hass.async_block_till_done()
 
   assert [call[1].path for call in http.mock_calls] == ['/api/deviceStatus']
+
+
+
+
+@pytest.mark.parametrize(
+  'error',
+  # A body without a score, and an empty or null body.
+  [KeyError('score'), AttributeError('get')],
+)
+async def test_bad_sleep_score_does_not_fail_the_poll(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  monkeypatch: pytest.MonkeyPatch,
+  error: Exception,
+) -> None:
+  """A sleep score reply that cannot be read keeps the last one."""
+  _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  coordinator.sleep_score_fetched_at = None
+
+  async def no_score(_side: str) -> None:
+    raise error
+
+  monkeypatch.setattr(coordinator.api, 'fetch_sleep_score', no_score)
+  await coordinator.async_refresh()
+
+  assert coordinator.last_update_success
+  assert coordinator.data['sleep_score'] == {'left': 92, 'right': 92}

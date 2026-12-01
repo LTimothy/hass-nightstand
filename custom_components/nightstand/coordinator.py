@@ -243,7 +243,14 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
         self.api.fetch_sleep_score('left'),
         self.api.fetch_sleep_score('right'),
       )
-    except (TimeoutError, ClientError) as error:
+    except (
+      TimeoutError,
+      ClientError,
+      ValueError,
+      KeyError,
+      TypeError,
+      AttributeError,
+    ) as error:
       # The score changes daily, so a failed fetch keeps the last one.
       log.warning(f'Could not fetch the sleep score: {error}')
       return previous
