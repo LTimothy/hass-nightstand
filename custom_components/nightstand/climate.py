@@ -86,11 +86,10 @@ class FreeSleepSideClimate(
   entity_description: FreeSleepClimateDescription
 
   _attr_has_entity_name: Final = True
-  _attr_temperature_unit: Final = UnitOfTemperature.FAHRENHEIT
+  _attr_native_temperature_unit: Final = UnitOfTemperature.FAHRENHEIT
   _attr_hvac_modes: Final = [HVACMode.HEAT_COOL, HVACMode.OFF]
   _attr_min_temp: Final = EIGHT_SLEEP_MIN_TEMPERATURE_F
   _attr_max_temp: Final = EIGHT_SLEEP_MAX_TEMPERATURE_F
-  _attr_target_temperature_step: Final = EIGHT_SLEEP_TEMPERATURE_STEP_F
   _attr_supported_features: Final = (
     ClimateEntityFeature.TARGET_TEMPERATURE
     | ClimateEntityFeature.TURN_ON
@@ -130,7 +129,14 @@ class FreeSleepSideClimate(
     return self.side.device_info
 
   @property
-  def current_temperature(self) -> float | None:
+  def target_temperature_step(self) -> float:
+    """One °F per press; HA does not convert a step, so keep 0.5 otherwise."""
+    if self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT:
+      return EIGHT_SLEEP_TEMPERATURE_STEP_F
+    return 0.5
+
+  @property
+  def native_current_temperature(self) -> float | None:
     """Return the current temperature."""
     if self.entity_description.get_current_temperature:
       return self.entity_description.get_current_temperature(
@@ -139,13 +145,19 @@ class FreeSleepSideClimate(
     return None
 
   @property
-  def target_temperature(self) -> float | None:
+  def native_target_temperature(self) -> float | None:
     """Return the target temperature."""
     if self.entity_description.get_target_temperature:
       return self.entity_description.get_target_temperature(
         self.side.get_side_data(self.coordinator.data)
       )
     return None
+
+  # Home Assistant before 2026.11 reads the names without native.
+  if not hasattr(ClimateEntity, 'native_target_temperature'):
+    _attr_temperature_unit: Final = _attr_native_temperature_unit
+    current_temperature = native_current_temperature
+    target_temperature = native_target_temperature
 
   @property
   def hvac_mode(self) -> HVACMode:

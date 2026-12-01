@@ -1,5 +1,6 @@
 """Tests for the climate platform."""
 
+import pytest
 from homeassistant.components.climate import (
   ATTR_HVAC_MODE,
   SERVICE_SET_HVAC_MODE,
@@ -15,6 +16,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry
+from homeassistant.util.unit_system import METRIC_SYSTEM, US_CUSTOMARY_SYSTEM
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from syrupy import SnapshotAssertion
@@ -94,3 +96,51 @@ async def test_climate_power_sends_only_power(
     {'left': {'isOn': True}},
   ]
   assert list(bodies[3]['left']) == ['targetTemperatureF']
+
+
+async def test_climate_steps_whole_degrees(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+) -> None:
+  """The Pod holds whole degrees, so one press moves one Fahrenheit degree."""
+  hass.config.units = US_CUSTOMARY_SYSTEM
+  await hass.config_entries.async_reload(integration.entry_id)
+  await hass.async_block_till_done()
+  states = hass.states.async_all(CLIMATE_DOMAIN)
+  assert states
+  for state in states:
+    assert state.attributes['target_temp_step'] == 1
+
+
+async def test_climate_steps_half_degrees_in_celsius(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+) -> None:
+  """A 1 °C step would skip Fahrenheit targets, so it stays at 0.5."""
+  hass.config.units = METRIC_SYSTEM
+  await hass.config_entries.async_reload(integration.entry_id)
+  await hass.async_block_till_done()
+  states = hass.states.async_all(CLIMATE_DOMAIN)
+  assert states
+  for state in states:
+    assert state.attributes['target_temp_step'] == 0.5
+
+
+async def test_climate_temperatures_follow_the_unit_system(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+) -> None:
+  """The Pod reports Fahrenheit; Home Assistant converts it for display."""
+  for units, expected in (
+    (US_CUSTOMARY_SYSTEM, (75, 75, 55, 110)),
+    (METRIC_SYSTEM, (23.9, 23.9, 12.8, 43.3)),
+  ):
+    hass.config.units = units
+    await hass.config_entries.async_reload(integration.entry_id)
+    await hass.async_block_till_done()
+    attributes = hass.states.get('climate.pod_4_left_side').attributes
+    actual = tuple(
+      attributes[key]
+      for key in ('current_temperature', 'temperature', 'min_temp', 'max_temp')
+    )
+    assert actual == pytest.approx(expected, abs=0.05), units
