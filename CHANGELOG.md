@@ -7,6 +7,26 @@ starting at 0.1.0. This integration is a fork of
 his; for the history before 0.1.0, see that repository. How a release is cut
 is in [docs/RELEASING.md](docs/RELEASING.md).
 
+## [0.1.3] - 2026-12-01
+
+Steps the bed temperature by 1 °F, keeps the last sleep score when a new one cannot be read, and stops a change made in Home Assistant from flipping back for a moment.
+
+### Fixes
+
+- The bed temperature steps by 1 °F, the same as the Pod and the Nightstand
+  app. On a Home Assistant set to metric, temperatures show in °C and step
+  by 0.5.
+- A sleep score from the Pod that cannot be read keeps the last score, and
+  the other entities keep updating. Before, the whole update failed.
+- A temperature or power change made in Home Assistant no longer flips back
+  for a moment when a poll that started before it finishes after it.
+
+Nightstand 3.12.3 refuses a request that reaches the Pod by a name other than an IP address, a local name such as `eight-pod.local` or `eight-pod.lan`, or a Tailscale name. If this integration was set up with another name, such as `eight-pod.fritz.box`, reconfigure it with the Pod's IP address, or set `ALLOWED_ORIGIN` on the Pod to that name as an origin, for example `http://eight-pod.fritz.box:3000`.
+
+Still needs Nightstand 3.12.0 or newer and Home Assistant 2025.11 or newer.
+
+Checked on: Home Assistant 2026.11 on a Raspberry Pi 4 with a Pod 5 running Nightstand 3.12.3 code: both climate entities step by 1 °F and all 38 entities load; the test suite on Home Assistant 2025.11 and 2026.11; no nights yet.
+
 ## [0.1.2] - 2026-11-29
 
 Nightstand is now in the HACS default list, so it can be found by searching in the Home Assistant Marketplace or in HACS.
