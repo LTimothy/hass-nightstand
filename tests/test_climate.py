@@ -1,5 +1,7 @@
 """Tests for the climate platform."""
 
+from typing import Any
+
 import pytest
 from homeassistant.components.climate import (
   ATTR_HVAC_MODE,
@@ -22,8 +24,20 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from syrupy import SnapshotAssertion
 from yarl import URL
 
-from custom_components.nightstand.constants import DEVICE_STATUS_ENDPOINT
+from custom_components.nightstand.constants import (
+  DEVICE_STATUS_ENDPOINT,
+  DOMAIN,
+)
 from tests.helpers import Url
+
+CURRENT_TEMPERATURE_KEYS = ('currentTemperatureF', 'currentTemperatureLevel')
+
+
+@pytest.fixture
+def no_current_temperature(mock_device_status: dict[str, Any]) -> None:
+  """Drop the left side's current temperature before the integration loads."""
+  for key in CURRENT_TEMPERATURE_KEYS:
+    del mock_device_status['left'][key]
 
 
 async def test_climate_platform(
@@ -144,3 +158,39 @@ async def test_climate_temperatures_follow_the_unit_system(
       for key in ('current_temperature', 'temperature', 'min_temp', 'max_temp')
     )
     assert actual == pytest.approx(expected, abs=0.05), units
+
+
+async def test_climate_set_up_without_current_temperature(
+  hass: HomeAssistant,
+  no_current_temperature: None,  # noqa: ARG001
+  integration: MockConfigEntry,  # noqa: ARG001
+) -> None:
+  """A Pod that has no current temperature yet still gets its entity."""
+  state = hass.states.get('climate.pod_4_left_side')
+  assert state is not None
+  assert state.state == HVACMode.HEAT_COOL
+  assert state.attributes['current_temperature'] is None
+  assert state.attributes['temperature'] == pytest.approx(23.9, abs=0.05)
+
+
+async def test_climate_current_temperature_dropped_by_an_update(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  mock_device_status: dict[str, Any],
+) -> None:
+  """A status frame without the current temperature shows it as unknown."""
+  _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  left = {
+    key: value
+    for key, value in mock_device_status['left'].items()
+    if key not in CURRENT_TEMPERATURE_KEYS
+  }
+  coordinator.handle_frame(
+    {'channel': 'device-status', 'payload': {'left': left}}
+  )
+  await hass.async_block_till_done()
+
+  state = hass.states.get('climate.pod_4_left_side')
+  assert state is not None
+  assert state.state == HVACMode.HEAT_COOL
+  assert state.attributes['current_temperature'] is None

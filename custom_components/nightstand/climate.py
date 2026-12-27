@@ -39,7 +39,9 @@ class FreeSleepClimateDescription(ClimateEntityDescription):
 
   name: str | None
 
-  get_current_temperature: Callable[[dict[str, Any]], float] | None = None
+  get_current_temperature: Callable[[dict[str, Any]], float | None] | None = (
+    None
+  )
   get_target_temperature: Callable[[dict[str, Any]], float] | None = None
 
 
@@ -48,7 +50,9 @@ POD_SIDE_CLIMATES: tuple[FreeSleepClimateDescription, ...] = (
     name=None,
     key='temperature',
     icon='mdi:water-thermometer',
-    get_current_temperature=lambda data: data['status']['currentTemperatureF'],
+    get_current_temperature=lambda data: data['status'].get(
+      'currentTemperatureF'
+    ),
     get_target_temperature=lambda data: data['status']['targetTemperatureF'],
   ),
 )
