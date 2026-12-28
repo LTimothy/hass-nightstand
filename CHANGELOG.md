@@ -7,6 +7,21 @@ starting at 0.1.0. This integration is a fork of
 his; for the history before 0.1.0, see that repository. How a release is cut
 is in [docs/RELEASING.md](docs/RELEASING.md).
 
+## [0.1.4] - 2026-12-27
+
+Keeps the bed's climate entity working when the Pod has no current temperature yet.
+
+### Fixes
+
+- The climate entity for a side no longer goes missing or stops updating
+  when the Pod leaves out that side's current temperature, which can happen
+  for a short time after it starts. The temperature shows as unknown until a
+  reading arrives.
+
+Still needs Nightstand 3.12.0 or newer and Home Assistant 2025.11 or newer.
+
+Checked on: Home Assistant 2026.11 on a Mac with a Pod 5 running Nightstand 3.13.4 code: with one side's temperature hidden, both climate entities load, that side shows unknown, and the reading returns with the next update, where 0.1.3 did not load that side; no nights yet.
+
 ## [0.1.3] - 2026-12-01
 
 Steps the bed temperature by 1 °F, keeps the last sleep score when a new one cannot be read, and stops a change made in Home Assistant from flipping back for a moment.
