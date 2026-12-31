@@ -7,6 +7,29 @@ starting at 0.1.0. This integration is a fork of
 his; for the history before 0.1.0, see that repository. How a release is cut
 is in [docs/RELEASING.md](docs/RELEASING.md).
 
+## [0.1.5] - 2026-12-31
+
+Stops old heart and breathing rates from staying on screen, and keeps fresh Pod readings when a setting is changed during an update.
+
+### Fixes
+
+- Heart rate and breathing rate show as unknown when the Pod's presence data
+  is more than 5 minutes old or Biometrics is off, the same as the presence
+  sensor. They still stay for up to 5 minutes after someone leaves the bed.
+  After the Pod restarts with someone in bed, they can be unknown for up to
+  about 90 seconds.
+- Changing a setting, such as Away mode or Pause schedule, while Home
+  Assistant is polling the Pod no longer discards the status from that poll.
+- Reconfiguring a Pod to an address that another entry already uses is
+  refused.
+- A release with an invalid channel is skipped when checking for Nightstand
+  updates, and empty presence data for a side reads as no data. Before, both
+  caused an error.
+
+Still needs Nightstand 3.12.0 or newer and Home Assistant 2025.11 or newer.
+
+Checked on: automated tests on Home Assistant 2025.11, 2026.8, 2026.10 and 2026.11; not yet on a Pod, no nights yet.
+
 ## [0.1.4] - 2026-12-27
 
 Keeps the bed's climate entity working when the Pod has no current temperature yet.
