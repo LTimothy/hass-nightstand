@@ -116,6 +116,35 @@ async def test_vitals_sensors_available_when_present(
     )
 
 
+@pytest.mark.parametrize('cause', ['stale', 'biometrics_off'])
+async def test_vitals_sensors_unknown_when_presence_is(
+  hass: HomeAssistant, integration: MockConfigEntry, cause: str
+) -> None:
+  """Vitals go unknown with presence, though it last read as present."""
+  _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  new_data = deepcopy(coordinator.data)
+  for side in new_data['presence'].values():
+    side['present'] = True
+    if cause == 'stale':
+      side['lastUpdatedAt'] = (
+        datetime.now(UTC) - timedelta(minutes=6)
+      ).isoformat()
+  if cause == 'biometrics_off':
+    new_data['services']['biometrics']['enabled'] = False
+
+  coordinator.async_set_updated_data(new_data)
+  await hass.async_block_till_done()
+
+  for entity_id in (
+    'binary_sensor.pod_4_left_side_presence',
+    *VITALS_ENTITY_IDS,
+    'sensor.pod_4_left_side_breathing_rate',
+  ):
+    sensor = hass.states.get(entity_id)
+    assert isinstance(sensor, State)
+    assert sensor.state == 'unknown', entity_id
+
+
 async def test_vitals_sensors_unknown_when_zero(
   hass: HomeAssistant,
   integration: MockConfigEntry,

@@ -8,7 +8,6 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .constants import DOMAIN, PodSide
@@ -85,7 +84,7 @@ class Pod:
 
     data = self.coordinator.data
     data['settings']['primePodDaily']['enabled'] = enabled
-    self.coordinator.async_set_updated_data(data)
+    self.coordinator.async_set_updated_data(data, settings_only=True)
 
   async def set_prime_daily_time(self, time: str) -> None:
     """
@@ -98,7 +97,7 @@ class Pod:
 
     data = self.coordinator.data
     data['settings']['primePodDaily']['time'] = time
-    self.coordinator.async_set_updated_data(data)
+    self.coordinator.async_set_updated_data(data, settings_only=True)
 
   async def set_reboot_daily(self, enabled: bool) -> None:
     """
@@ -111,7 +110,7 @@ class Pod:
 
     data = self.coordinator.data
     data['settings']['rebootDaily'] = enabled
-    self.coordinator.async_set_updated_data(data)
+    self.coordinator.async_set_updated_data(data, settings_only=True)
 
   async def set_led_brightness(self, brightness: int) -> None:
     """
@@ -145,7 +144,7 @@ class Side:
 
   def __init__(
     self,
-    coordinator: DataUpdateCoordinator[PodState],
+    coordinator: FreeSleepCoordinator,
     pod: Pod,
     side: PodSide,
   ) -> None:
@@ -315,7 +314,7 @@ class Side:
     data['settings'][self.type].setdefault('scheduleOverrides', {})['pause'] = (
       pause
     )
-    self.coordinator.async_set_updated_data(data)
+    self.coordinator.async_set_updated_data(data, settings_only=True)
 
   def one_off_alarm_at(self) -> datetime | None:
     """Return the stored fire time of this side's one-time alarm, if any."""
@@ -360,7 +359,7 @@ class Side:
 
     data = self.coordinator.data
     data['settings'][self.type].setdefault('oneOffAlarm', {}).update(alarm)
-    self.coordinator.async_set_updated_data(data)
+    self.coordinator.async_set_updated_data(data, settings_only=True)
 
   async def set_away_mode(self, enabled: bool) -> None:
     """
@@ -373,4 +372,4 @@ class Side:
 
     data = self.coordinator.data
     data['settings'][self.type]['awayMode'] = enabled
-    self.coordinator.async_set_updated_data(data)
+    self.coordinator.async_set_updated_data(data, settings_only=True)

@@ -1,6 +1,7 @@
 """Tests for the coordinator module."""
 
 import logging
+from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -173,3 +174,78 @@ async def test_bad_sleep_score_does_not_fail_the_poll(
 
   assert coordinator.last_update_success
   assert coordinator.data['sleep_score'] == {'left': 92, 'right': 92}
+
+
+async def test_settings_write_during_a_poll_keeps_the_new_status(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  http: AiohttpClientMocker,
+  url: Url,
+  monkeypatch: pytest.MonkeyPatch,
+) -> None:
+  """A settings write during a poll does not discard the fetched status."""
+  pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  http.post(url('/api/settings'), json={}, status=204)
+  fetch_services = coordinator.api.fetch_services
+  status = {**coordinator.data['status'], 'wifiStrength': 1}
+
+  async def fetch_status() -> dict[str, Any]:
+    return status
+
+  async def write_then_fetch() -> dict[str, Any]:
+    await pod.sides[0].set_away_mode(enabled=True)
+    return await fetch_services()
+
+  monkeypatch.setattr(coordinator.api, 'fetch_device_status', fetch_status)
+  monkeypatch.setattr(coordinator.api, 'fetch_services', write_then_fetch)
+  await coordinator.async_refresh()
+
+  assert coordinator.data['settings']['left']['awayMode'] is True
+  assert coordinator.data['status']['wifiStrength'] == 1
+
+
+async def test_status_write_during_a_poll_is_kept(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  http: AiohttpClientMocker,
+  url: Url,
+  monkeypatch: pytest.MonkeyPatch,
+) -> None:
+  """A power change during a poll is not undone by the older fetched status."""
+  pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  http.post(url('/api/deviceStatus'), json={}, status=204)
+  fetch_services = coordinator.api.fetch_services
+  status = deepcopy(coordinator.data['status'])
+  active = not status['left']['isOn']
+
+  async def fetch_status() -> dict[str, Any]:
+    return status
+
+  async def write_then_fetch() -> dict[str, Any]:
+    await pod.sides[0].set_active(active=active)
+    return await fetch_services()
+
+  monkeypatch.setattr(coordinator.api, 'fetch_device_status', fetch_status)
+  monkeypatch.setattr(coordinator.api, 'fetch_services', write_then_fetch)
+  await coordinator.async_refresh()
+
+  assert coordinator.data['status']['left']['isOn'] is active
+
+
+async def test_null_presence_side_does_not_fail_the_poll(
+  hass: HomeAssistant,
+  integration: MockConfigEntry,
+  monkeypatch: pytest.MonkeyPatch,
+) -> None:
+  """A null side in the presence reply reads as no presence."""
+  _pod, coordinator = hass.data[DOMAIN][integration.entry_id]
+  right = coordinator.data['presence']['right']
+
+  async def null_left() -> dict[str, Any]:
+    return {'left': None, 'right': right}
+
+  monkeypatch.setattr(coordinator.api, 'fetch_presence', null_left)
+  await coordinator.async_refresh()
+
+  assert coordinator.last_update_success
+  assert coordinator.data['presence'] == {'left': {}, 'right': right}

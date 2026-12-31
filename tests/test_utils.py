@@ -117,6 +117,7 @@ RELEASES = [
         {'kind': 'bundle', 'version': 'x', 'channel': 'stable'},
         {'kind': 'bundle', 'version': 4, 'channel': 'stable'},
         {'kind': 'bundle', 'version': '9.0.0', 'channel': 'nightly'},
+        {'kind': 'bundle', 'version': '9.0.0', 'channel': ['stable']},
         {'kind': 'future', 'version': '9.0.0', 'channel': 'stable'},
         {'kind': 'bundle', 'version': '9.0.0-rc.1', 'channel': 'stable'},
         {'version': '3.1.0', 'channel': 'stable'},

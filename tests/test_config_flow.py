@@ -335,3 +335,25 @@ async def test_config_flow_same_host_with_trailing_slash(
   result = await start_user_flow(hass, f'{fake_pod.url}/')
   assert result['type'] is FlowResultType.ABORT
   assert result['reason'] == 'already_configured'
+
+
+async def test_reconfigure_to_a_host_already_set_up(
+  hass: HomeAssistant, fake_pod: FakePod
+) -> None:
+  """Reconfigure refuses a host that another entry uses."""
+  MockConfigEntry(domain=DOMAIN, data={CONF_HOST: fake_pod.url}).add_to_hass(
+    hass
+  )
+  entry = MockConfigEntry(
+    domain=DOMAIN, data={CONF_HOST: 'http://other.example'}, version=0
+  )
+  entry.add_to_hass(hass)
+
+  result = await entry.start_reconfigure_flow(hass)
+  result = await hass.config_entries.flow.async_configure(
+    result['flow_id'], {CONF_HOST: f'{fake_pod.url}/'}
+  )
+
+  assert result['type'] is FlowResultType.ABORT
+  assert result['reason'] == 'already_configured'
+  assert entry.data == {CONF_HOST: 'http://other.example'}

@@ -140,6 +140,9 @@ class FreeSleepConfigFlow(ConfigFlow, domain=DOMAIN):
     reconfigure_entry = self._get_reconfigure_entry()
 
     if user_input is not None:
+      self._async_abort_entries_match(
+        {CONF_HOST: clean_host(user_input[CONF_HOST])}
+      )
       try:
         name, data = await validate_setup(user_input, self.hass)
       except ValueError as error:

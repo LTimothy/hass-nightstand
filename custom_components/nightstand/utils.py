@@ -112,7 +112,8 @@ def latest_release(releases: list[Any], channel: str) -> str | None:
     if isinstance(release, dict)
     and release.get('kind') in ('agent', 'bundle')
     and isinstance(release.get('version'), str)
-    and CHANNEL_RANK.get(release.get('channel'), rank + 1) <= rank
+    and isinstance(release.get('channel'), str)
+    and CHANNEL_RANK.get(release['channel'], rank + 1) <= rank
     and (version := AwesomeVersion(release['version'])).strategy
     == AwesomeVersionStrategy.SEMVER
     and (rank > 0 or version.modifier is None)

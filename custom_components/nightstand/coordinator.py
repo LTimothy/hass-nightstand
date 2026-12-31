@@ -24,6 +24,7 @@ from .constants import (
   PodSide,
 )
 from .logger import log
+from .utils import is_presence_fresh
 
 POLL_INTERVAL_S = 30
 
@@ -73,11 +74,16 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     self.releases_due_at: datetime | None = None
     self._event_listeners: list[Callable[[str, dict[str, Any]], None]] = []
     self._writes = 0
+    self._status_writes = 0
 
   @callback
-  def async_set_updated_data(self, data: PodState) -> None:
+  def async_set_updated_data(
+    self, data: PodState, *, settings_only: bool = False
+  ) -> None:
     """Show a write at once, and keep it from a poll already under way."""
     self._writes += 1
+    if not settings_only:
+      self._status_writes += 1
     super().async_set_updated_data(data)
 
   def _track_presence(self, side: PodSide, present: bool) -> None:
@@ -159,6 +165,7 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     """
     before = self.data.copy() if self.data else None
     writes = self._writes
+    status_writes = self._status_writes
     try:
       # In order, as requests share one lock, so a poll stops at a failure.
       status = await self.api.fetch_device_status()
@@ -181,8 +188,9 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     if self.data and before and self.data['status'] is not before['status']:
       status = self.data['status']
     # So is a write, which changes the data in place.
-    if self.data and self._writes != writes:
+    if self.data and self._status_writes != status_writes:
       status = self.data['status']
+    if self.data and self._writes != writes:
       settings = self.data['settings']
 
     vitals_dict: dict[PodSide, Any] = {
@@ -191,8 +199,8 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     }
 
     presence_dict: dict[PodSide, Any] = {
-      'left': presence.get('left', {}),
-      'right': presence.get('right', {}),
+      'left': presence.get('left') or {},
+      'right': presence.get('right') or {},
     }
     if self.data and before and self.data['presence'] is not before['presence']:
       presence_dict = self.data['presence']
@@ -277,7 +285,8 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     Return True if vitals should be displayed for the given side.
 
     Stays True for up to `grace_minutes` after presence is lost, so brief
-    detection gaps don't immediately blank the sensors.
+    detection gaps don't immediately blank the sensors. False while presence
+    itself is unknown.
 
     :param side: The side of the pod ("left" or "right").
     :param grace_minutes: How long to keep showing vitals after presence is
@@ -286,7 +295,12 @@ class FreeSleepCoordinator(DataUpdateCoordinator[PodState]):
     if self.data is None:
       return False
 
-    if self.data['presence'][side].get('present'):
+    presence = self.data['presence'][side]
+    enabled = self.data['services']['biometrics']['enabled']
+    if not enabled or not is_presence_fresh(presence, datetime.now(UTC)):
+      return False
+
+    if presence.get('present'):
       return True
 
     since = self.presence_false_since.get(side)
