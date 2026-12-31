@@ -28,7 +28,7 @@ Stops old heart and breathing rates from staying on screen, and keeps fresh Pod 
 
 Still needs Nightstand 3.12.0 or newer and Home Assistant 2025.11 or newer.
 
-Checked on: automated tests on Home Assistant 2025.11, 2026.8, 2026.10 and 2026.11; not yet on a Pod, no nights yet.
+Checked on: Home Assistant 2026.12 with a Pod 5 running Nightstand 3.13.4: heart rate after leaving bed, Away mode, Pause schedule and daily priming during a poll, reconfiguring to the same address, and Biometrics off and on; no nights yet.
 
 ## [0.1.4] - 2026-12-27
 
