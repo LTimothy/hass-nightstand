@@ -61,6 +61,9 @@ The Pod:
 - **Cover buttons**, on a Pod with a Pod 5 hub or cover, fires `plus`, `minus`
   or `center`. A Pod 5 hub with a Pod 5 cover has no tap zones, so it has no
   Taps entity and its plus and minus arrive as Cover buttons.
+- **Automations on Taps or Cover buttons:** use the **Event received** trigger
+  and pick the event type. Home Assistant's **Button pressed** trigger never
+  fires for them.
 - **Pause schedule** pauses tonight only.
 - **One-time alarm** rings at the next time the clock reads One-time alarm
   time, in the Pod's time zone.
