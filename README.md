@@ -1,8 +1,8 @@
 # Nightstand for Home Assistant
 
-A Home Assistant integration for
-[Nightstand](https://github.com/LTimothy/nightstand), local control of
-Eight Sleep Pods. Forked from
+Control an Eight Sleep Pod from Home Assistant, for Pods running
+[Nightstand](https://github.com/LTimothy/nightstand), which controls them
+locally. Forked from
 [hass-free-sleep](https://github.com/Mrtenz/hass-free-sleep) by Maarten
 Zuidhoorn.
 
@@ -12,6 +12,7 @@ Not affiliated with, endorsed by, or supported by Eight Sleep, Inc.
 
 - Nightstand 3.12.0 or newer
 - Home Assistant 2025.11 or newer
+- A trusted network for the Pod, because Nightstand has no login
 
 ## Install
 
@@ -30,34 +31,45 @@ On Home Assistant 2025.11 to 2026.10, with HACS:
 
 ## Entities
 
-The Pod: Priming, Water level, Room temperature, LED brightness, Prime
-daily, Prime daily time, Restart before priming, Prime now, Restart and
-Software update.
+Each side:
 
-Each side: a climate entity for temperature and power, Away mode, Pause
-schedule, Presence, Bed temperature, Heart rate, Breathing rate, Sleep
-score, Got into bed and Got out of bed (off by default), Next alarm, Missed
-alarm, Alarm ringing, Stop alarm, Snooze alarm, One-time alarm, One-time
-alarm time, Taps and Cover buttons.
+| For | Entities |
+| --- | --- |
+| Temperature and power | A climate entity, Bed temperature |
+| Schedule | Away mode, Pause schedule |
+| Alarms | Next alarm, Missed alarm, Alarm ringing, Stop alarm, Snooze alarm, One-time alarm, One-time alarm time |
+| Sleep | Presence, Heart rate, Breathing rate, Sleep score, Got into bed and Got out of bed (off by default) |
+| Cover | Taps, Cover buttons |
+
+The Pod:
+
+| For | Entities |
+| --- | --- |
+| Status | Water level, Room temperature, Priming |
+| Priming | Prime now, Prime daily, Prime daily time, Restart before priming |
+| Device | LED brightness, Restart, Software update |
 
 ## Notes
 
-- Presence, heart rate, breathing rate and the temperatures need Biometrics
-  turned on in Nightstand, and show as unknown after 5 minutes without a
-  report, or 10 for heart rate and breathing rate.
-- Taps fires `double_tap`, `triple_tap` or `quad_tap`. Cover buttons fires
-  `plus`, `minus` or `center`. A Pod 5 hub with a Pod 5 cover has no tap
-  zones, so it has no Taps entity and its plus and minus arrive as Cover
-  buttons.
-- Pause schedule pauses tonight only. One-time alarm rings at the next time
-  the clock reads One-time alarm time, in the Pod's time zone.
-- Setting a temperature counts as a change by hand, as in the Nightstand
+- **Biometrics:** Presence, Room temperature, Bed temperature, Heart rate and
+  Breathing rate need it turned on in Nightstand.
+- **Unknown readings:** those five show as unknown when the Pod's report is
+  more than 5 minutes old. Heart rate and Breathing rate also show as unknown
+  with no reading in the last 10 minutes, or 5 minutes after someone leaves
+  the bed.
+- **Taps** fires `double_tap`, `triple_tap` or `quad_tap`.
+- **Cover buttons**, on a Pod with a Pod 5 hub or cover, fires `plus`, `minus`
+  or `center`. A Pod 5 hub with a Pod 5 cover has no tap zones, so it has no
+  Taps entity and its plus and minus arrive as Cover buttons.
+- **Pause schedule** pauses tonight only.
+- **One-time alarm** rings at the next time the clock reads One-time alarm
+  time, in the Pod's time zone.
+- **Setting a temperature** counts as a change by hand, as in the Nightstand
   app. Turning a side on or off does not.
-- Software update reads Nightstand's release list from GitHub. Install
+- **Software update** reads Nightstand's release list from GitHub. Install
   updates from the Nightstand app.
-- Pod status and presence are pushed as they change, and everything is also
-  polled every 30 seconds.
-- Nightstand has no login. Keep the Pod on a trusted network.
+- **Updates:** Pod status and presence are pushed as they change, and
+  everything is also polled every 30 seconds.
 
 ## Credits
 
